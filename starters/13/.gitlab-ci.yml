@@ -1,0 +1,15 @@
+default:
+  image: python:3.13-slim
+stages: [package, deploy]
+build:
+  stage: package
+  script:
+    - python ci.py build
+  # Опиши артефакт
+preview:
+  stage: deploy
+  needs:
+    - job: build
+      artifacts: false
+  script:
+    - python ci.py verify

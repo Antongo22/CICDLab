@@ -1,0 +1,9 @@
+default:
+  image: python:3.13-slim
+test:
+  image: python:${PY}-slim
+  parallel:
+    matrix:
+      - PY: ["3.13", "3.14"]
+  script:
+    - python ci.py test

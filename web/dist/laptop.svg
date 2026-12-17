@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 135" fill="none">
+<defs>
+ <linearGradient id="glass" x2=".95" y2="1"><stop stop-color="#6c9aff"/><stop offset="1" stop-color="#2955e8"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#a8c4ff"/><stop offset=".65" stop-color="#e7f2ff"/><stop offset="1" stop-color="#759af7"/></linearGradient>
+ <linearGradient id="metal" x2=".3" y2="1"><stop stop-color="#b6ceff"/><stop offset="1" stop-color="#f2f7ff"/></linearGradient>
+ <pattern id="grid" width="44" height="24" patternUnits="userSpaceOnUse"><path d="M0 0 44 24M0 24 44 0" stroke="#3976ff" stroke-width=".6" opacity=".22"/></pattern>
+ <radialGradient id="fade"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+ <mask id="f"><ellipse cx="96" cy="73" rx="98" ry="66" fill="url(#fade)"/></mask>
+</defs>
+<path mask="url(#f)" fill="url(#grid)" d="M0 0h190v135H0z"/>
+<g stroke="#7ea6ff" stroke-width="1.1" stroke-dasharray="3 3"><path d="m90 96-36 20-28-15"/><path d="m130 91 39-22-21-12"/><path d="m42 78-18-10 18-11"/></g>
+<g fill="#e1edff" stroke="#6b94ff"><ellipse cx="169" cy="69" rx="5" ry="3"/><ellipse cx="25" cy="101" rx="5" ry="3"/><ellipse cx="42" cy="57" rx="4" ry="2.4"/></g>
+<path d="m22 95 76 37 51-28-76-36Z" fill="#5581fa" opacity=".12"/>
+<g stroke="#4872e7" stroke-width="1.25" stroke-linejoin="round">
+ <path d="m21 89 1 4 73 35q4 2 7 0l39-22 1-5-77-34Z" fill="url(#edge)"/>
+ <path d="m64 66 78 35-43 24-78-36Z" fill="url(#metal)"/>
+ <path d="m64 66 9-54q1-5 7-3l72 33q4 2 3 6l-12 53-4 2Z" fill="#adc8ff"/>
+ <path d="M64 66 73 14q.7-5 5-2l69 32q4 2 3 6l-11 53Z" fill="#eef5ff"/>
+ <path d="M69 64 77 18l68 31-9 47Z" fill="url(#glass)"/>
+</g>
+<path d="m91 41 9 14-13 4m15 6 16 7" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="matrix(.96 .45 -.88 .48 66 72)" fill="#b3cbff" stroke="#7194f8" stroke-linejoin="round">
+ <rect width="68" height="23" rx="2"/>
+ <path d="M3 5h62M3 12h62M3 18h62" stroke="#6286ec" stroke-width="3.5" stroke-dasharray="4.3 2"/>
+ <rect x="23" y="27" width="22" height="10" rx="1" fill="#e1edff"/>
+</g>
+<path d="m40 99 10 5" stroke="#698dec" stroke-width="2"/>
+<g transform="translate(153 18) scale(.8)" stroke="#517bfa" stroke-width="1.1" stroke-linejoin="round">
+ <path fill="#d2e3ff" d="m0 9 16-9 16 9-16 9Z"/>
+ <path fill="#89adff" d="m0 9 16 9v18L0 27Z"/>
+ <path fill="#eff5ff" d="m16 18 16-9v18l-16 9Z"/>
+ <path stroke="white" stroke-width="1.8" d="m5 17 6 3.5m-6 1 6 3.5"/>
+</g>
+<g stroke="#81a6ff" stroke-linecap="round" stroke-width="1.6"><path d="M24 33h8m-4-4v8m62-25h6m-3-3v6m68 91h6m-3-3v6"/></g>
+</svg>

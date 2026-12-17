@@ -1,0 +1,22 @@
+default:
+  image: python:3.13-slim
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+stages: [package, deploy]
+build:
+  stage: package
+  script:
+    - python ci.py build
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 day
+deploy:
+  stage: deploy
+  needs:
+    - job: build
+      artifacts: true
+  # Добавь среду и правила для deploy
+  script:
+    - python ci.py release

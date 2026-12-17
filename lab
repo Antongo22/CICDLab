@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+if ! .venv/bin/python -c "import yaml" 2>/dev/null; then
+  python_bin=""
+  for candidate in python3.14 python3.13 python3; do
+    if "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 13))' 2>/dev/null; then
+      python_bin="$candidate"
+      break
+    fi
+  done
+  if [ -z "$python_bin" ]; then
+    echo "Установи Python 3.13 или 3.14 с модулем venv и снова запусти ./lab web" >&2
+    exit 1
+  fi
+  "$python_bin" -m venv .venv
+  .venv/bin/python -m pip install -r requirements.txt
+fi
+export PATH="$PWD/.venv/bin:$PATH"
+case "${1:-}" in
+  web)  shift; exec .venv/bin/python tools/webapp.py "$@" ;;
+  stop) shift; exec .venv/bin/python tools/webapp.py --stop "$@" ;;
+esac
+exec .venv/bin/python tools/lab.py "$@"

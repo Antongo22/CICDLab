@@ -1,0 +1,95 @@
+"""Integration checks work entirely in a fresh course copy."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from pipeline import Event, Pipeline
+from progress import IDS
+
+
+class TestCourse(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.root = Path(tmp.name)
+        for directory in ("tools", "examples", "starters", "solutions", "lessons"):
+            shutil.copytree(directory, cls.root / directory, ignore=shutil.ignore_patterns("__pycache__", "staging", "dist"))
+        shutil.copytree("starters", cls.root/"work")
+        shutil.copy("lab", cls.root/"lab")
+        (cls.root/".venv").symlink_to(Path(".venv").resolve(), target_is_directory=True)
+
+    def cli(self, *args, fail=False):
+        result = subprocess.run(["./lab", *args], cwd=self.root, stdout=subprocess.PIPE,
+                                text=True, timeout=30, stderr=subprocess.STDOUT)
+        self.assertNotIn("Traceback", result.stdout)
+        self.assertEqual(result.returncode, int(fail), result.stdout)
+        return result.stdout
+
+    def test_all(self):
+        for n in IDS:
+            with self.subTest(n=n):
+                self.assertIn("✗", self.cli("check", n, fail=True))
+                self.cli("plan", n)
+                self.cli("demo", n)
+                self.assertFalse((self.root/f".state/checks/{n}.json").exists())
+                shutil.copytree(self.root/"solutions"/n, self.root/"work"/n, dirs_exist_ok=True)
+                self.assertIn("зачтён", self.cli("check", n))
+        self.assertIn("15/15", self.cli())
+        with (self.root/"work/15/site.yml").open("a") as f:
+            f.write("# changed\n")
+        self.assertIn("14/15", self.cli())
+
+    def test_bad_yaml_and_commands(self):
+        for content in ("jobs: {}\njobs: {}", "on: [", "jobs: &a [*a]"):
+            with self.assertRaises(ValueError):
+                Pipeline(content, True)
+        source = Path("solutions/01/site.yml").read_text()
+        with self.assertRaisesRegex(ValueError, "вне учебного набора"):
+            Pipeline(source.replace("ci.py test", "ci.py test && echo hello"), True).execute(Event())
+
+    def test_web(self):
+        script = """
+import sys
+sys.path.insert(0,"tools")
+import webapp as w
+for n in w.IDS:
+    lesson = w.api("lesson",dict(lesson=n))
+    assert "answer" not in lesson and lesson["hasSolution"]
+    assert w.api("solution",dict(lesson=n)) == w.read_files("solutions",n)
+first=w.api("lesson",dict(lesson="01"))
+first["files"]["site.yml"] += "# edit\\n"
+w.api("save",dict(lesson="01",**first))
+try:
+    w.api("save",dict(lesson="01",files=first["original"],revision="stale"))
+except w.Invalid:
+    pass
+else:
+    raise AssertionError("Lost update")
+"""
+        subprocess.run([".venv/bin/python", "-c", script], cwd=self.root, check=True)
+
+    def test_release(self):
+        for n in ("07", "14"):
+            self.assertIn("Откат выполнен", self.cli("demo", n, "-e", "fault=1", fail=True))
+            self.assertIn("пропущен", self.cli("demo", n, "-e", "event=request"))
+        self.assertIn("manual", self.cli("demo", "14", "-e", "approve=0"))
+        self.assertEqual(self.cli("demo", "15").count("staging OK"), 2)
+
+    def test_corruption(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = str(Path("examples/intro/ci.py").resolve())
+            subprocess.run([str(Path(".venv/bin/python").absolute()),
+                            script, "build"], cwd=tmp, check=True)
+            Path(tmp, "dist/index.html").write_text("wrong")
+            result = subprocess.run([str(Path(".venv/bin/python").absolute()), script, "release"],
+                                    cwd=tmp, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("SHA-256", result.stderr)
+            self.assertFalse(Path(tmp, "staging").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

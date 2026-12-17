@@ -1,0 +1,17 @@
+name: Campus
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py build
+      # Загрузи dist/
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Скачай артефакт
+      - run: python ci.py verify

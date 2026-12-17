@@ -1,0 +1,15 @@
+default:
+  image: python:3.13-slim
+stages: [check, package]
+lint:
+  stage: check
+  script:
+    - python ci.py lint
+test:
+  stage: check
+  script:
+    - python ci.py test
+build:
+  stage: package
+  script:
+    - python ci.py build

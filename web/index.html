@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="lab-token" content="{{TOKEN}}">
+  <title>CICDLab</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/mark.svg" width="34" height="34" alt=""><b>CI/CD<span>Lab</span></b></div>
+  <div class="bar">
+    <button id="menu" class="icon" aria-label="Список уроков" title="Список уроков"></button>
+    <div class="crumb"><span>CI/CD</span><i id="right"></i><b id="crumbNum"></b></div>
+    <button id="env" class="env"></button>
+    <div class="sep"></div>
+    <button id="openDocs" aria-label="Документация" title="Документация"></button>
+    <button id="guide" title="Справочник"></button>
+    <button id="theme" class="icon" title="Переключить тему" aria-label="Переключить тему"></button>
+  </div>
+</header>
+<div id="shade"></div>
+<aside>
+  <div class="progress"><div>Мой прогресс<b id="count"></b></div><div class="track"><div id="fill"></div></div></div>
+  <nav id="course" aria-label="Уроки"></nav>
+  <button id="submit" class="secondary"></button>
+</aside>
+<main>
+  <article>
+    <div class="intro">
+      <div class="eyebrow"><span id="num"></span><span id="duration"></span></div>
+      <h1 id="title"></h1>
+    </div>
+    <div id="tabs"></div>
+    <section id="reading" class="reading"></section>
+    <footer><button id="previous" class="icon" title="Предыдущий урок" aria-label="Предыдущий урок"></button><span id="pager"></span><button id="next"></button></footer>
+  </article>
+  <div id="handle" aria-label="Ширина панелей" role="separator" aria-orientation="vertical"></div>
+  <section id="ide">
+    <div class="titlebar">
+      <div id="fileTabs"></div>
+      <button id="saved" title="Сохранить файлы"></button>
+      <button id="reset" class="icon" title="Вернуть заготовку" aria-label="Вернуть заготовку"></button>
+      <button id="expand" class="icon" title="Развернуть редактор" aria-label="Развернуть редактор"></button>
+    </div>
+    <div id="editor"></div>
+    <div class="actions">
+      <button id="run" class="primary"></button>
+      <button id="check"></button>
+      <button id="extra" class="icon" aria-label="Другие действия" title="Другие действия"></button>
+      <span class="type" id="type"></span>
+      <div id="extras" hidden></div>
+    </div>
+    <div id="grip" role="separator" aria-label="Высота терминала"></div>
+    <div class="consolebar">
+      <button id="terminalTab"></button>
+      <button id="artifactsTab"></button>
+      <button class="icon" id="clear" aria-label="Очистить терминал" title="Очистить терминал"></button>
+      <button class="icon" id="collapse" aria-label="Свернуть терминал" title="Свернуть терминал"></button>
+    </div>
+    <div id="console" tabindex="0">
+      <div id="output" role="log"></div>
+      <div id="result"></div>
+      <div id="artifacts" hidden></div>
+    </div>
+  </section>
+</main>
+<section id="docs" aria-label="Документация CICDLab" hidden></section>
+<dialog id="modal"><div class="modalHead"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="Закрыть"></button></div><div id="modalBody" class="reading"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

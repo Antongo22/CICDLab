@@ -1,0 +1,8 @@
+default:
+  image: python:3.13-slim
+variables:
+  ROOM: "204"
+build:
+  script:
+    - python ci.py build
+    # Проверь результат

@@ -1,0 +1,13 @@
+name: Campus
+on: push
+permissions:
+  contents: read
+env:
+  ROOM: "305"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py build
+      - run: python ci.py verify

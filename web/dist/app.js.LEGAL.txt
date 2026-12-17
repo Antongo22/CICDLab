@@ -1,0 +1,62 @@
+Bundled license information:
+
+lucide/dist/esm/icons/arrow-left.mjs:
+lucide/dist/esm/icons/arrow-right.mjs:
+lucide/dist/esm/icons/bell.mjs:
+lucide/dist/esm/icons/book-a.mjs:
+lucide/dist/esm/icons/book-open-text.mjs:
+lucide/dist/esm/icons/book-open.mjs:
+lucide/dist/esm/icons/check-check.mjs:
+lucide/dist/esm/icons/check.mjs:
+lucide/dist/esm/icons/chevron-down.mjs:
+lucide/dist/esm/icons/chevron-left.mjs:
+lucide/dist/esm/icons/chevron-right.mjs:
+lucide/dist/esm/icons/chevron-up.mjs:
+lucide/dist/esm/icons/circle-check.mjs:
+lucide/dist/esm/icons/circle-exclamation-point.mjs:
+lucide/dist/esm/icons/circle-question-mark.mjs:
+lucide/dist/esm/icons/clock-3.mjs:
+lucide/dist/esm/icons/cloud-check.mjs:
+lucide/dist/esm/icons/cloud.mjs:
+lucide/dist/esm/icons/code-xml.mjs:
+lucide/dist/esm/icons/copy.mjs:
+lucide/dist/esm/icons/ellipsis.mjs:
+lucide/dist/esm/icons/file-code-corner.mjs:
+lucide/dist/esm/icons/file-text.mjs:
+lucide/dist/esm/icons/folder-open.mjs:
+lucide/dist/esm/icons/info.mjs:
+lucide/dist/esm/icons/laptop.mjs:
+lucide/dist/esm/icons/lightbulb.mjs:
+lucide/dist/esm/icons/list-checks.mjs:
+lucide/dist/esm/icons/list-tree.mjs:
+lucide/dist/esm/icons/lock.mjs:
+lucide/dist/esm/icons/maximize-2.mjs:
+lucide/dist/esm/icons/maximize.mjs:
+lucide/dist/esm/icons/minimize-2.mjs:
+lucide/dist/esm/icons/minimize.mjs:
+lucide/dist/esm/icons/monitor.mjs:
+lucide/dist/esm/icons/moon.mjs:
+lucide/dist/esm/icons/network.mjs:
+lucide/dist/esm/icons/notebook-pen.mjs:
+lucide/dist/esm/icons/panel-left.mjs:
+lucide/dist/esm/icons/play.mjs:
+lucide/dist/esm/icons/presentation.mjs:
+lucide/dist/esm/icons/rotate-ccw.mjs:
+lucide/dist/esm/icons/server.mjs:
+lucide/dist/esm/icons/settings-2.mjs:
+lucide/dist/esm/icons/square-terminal.mjs:
+lucide/dist/esm/icons/square.mjs:
+lucide/dist/esm/icons/sun.mjs:
+lucide/dist/esm/icons/trash.mjs:
+lucide/dist/esm/icons/user.mjs:
+lucide/dist/esm/icons/x.mjs:
+lucide/dist/esm/lucide.mjs:
+  /**
+   * @license lucide v1.93.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+
+markdown-it/dist/markdown-it.mjs:
+  /*! markdown-it 15.1.0 https://github.com/markdown-it/markdown-it @license MIT */

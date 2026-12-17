@@ -1,0 +1,9 @@
+default:
+  image: python:3.13-slim
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+test:
+  script:
+    - python ci.py test

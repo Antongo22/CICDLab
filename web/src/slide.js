@@ -1,0 +1,5 @@
+export const slide=(title,lead,visual,notes,question,answer)=>({title,lead,visual,notes,question,answer})
+export const flow=(...steps)=>({type:'flow',steps})
+export const table=(...rows)=>({type:'table',rows})
+export const code=(name,text)=>({type:'code',name,text})
+export const demo=(commands,result,location)=>({type:'demo',commands,result,location})

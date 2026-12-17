@@ -1,0 +1,13 @@
+.venv/
+.state/
+sandbox/
+__pycache__/
+*.retry
+.DS_Store
+
+web/node_modules/
+
+*.zip
+.env
+examples/intro/dist/
+examples/intro/staging/

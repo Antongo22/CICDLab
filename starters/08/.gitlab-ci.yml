@@ -1,0 +1,5 @@
+default:
+  image: python:3.13-slim
+test:
+  script:
+    - python ci.py lint  # Замени команду

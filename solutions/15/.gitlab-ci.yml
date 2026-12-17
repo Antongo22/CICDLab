@@ -1,0 +1,40 @@
+default:
+  image: python:3.13-slim
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+variables:
+  ROOM: "305"
+stages: [check, package, deploy]
+lint:
+  stage: check
+  script:
+    - python ci.py lint
+test:
+  stage: check
+  image: python:${PY}-slim
+  parallel:
+    matrix:
+      - PY: ["3.13", "3.14"]
+  script:
+    - python ci.py test
+build:
+  stage: package
+  script:
+    - python ci.py build
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 day
+deploy:
+  stage: deploy
+  needs:
+    - job: build
+      artifacts: true
+  environment: staging
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+      when: manual
+      allow_failure: false
+  script:
+    - python ci.py release
