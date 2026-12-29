@@ -86,7 +86,6 @@ body.docs-open{overflow:hidden}
 .d-shortcuts{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-left:auto}
 .d-shortcuts kbd{font:12px var(--mono);border:1px solid var(--border);color:var(--ink);border-radius:5px;padding:2px 6px}
 .d-shortcuts kbd:nth-child(n+3){margin-left:10px}
-@media(max-width:1210px){.d-shortcuts{display:none}}
 #docCounter{color:var(--muted);font:500 14px var(--mono)}
 #docCounter b{color:var(--fg)}
 #docNext{background:var(--light);color:var(--blue)}
@@ -156,4 +155,29 @@ body.docs-open{overflow:hidden}
  #docs .d-compact{width:28px}
  #docs .d-head{gap:4px;padding-inline:9px}
  .d-actions{gap:3px}
+}
+
+.syntax-parts{margin-top:1.55cqw}
+.syntax-tabs{margin-bottom:1cqw}
+.syntax-table td:first-child{font-family:var(--mono);font-size:.91em;overflow-wrap:anywhere;width:34%}
+.syntax-table .d-table :is(td,th){padding:clamp(7px,1.05cqw,20px);line-height:1.32}
+.syntax-table table{font-size:clamp(14px,min(1.48cqw,2.4dvh),26px)}
+.syntax-code .d-caption{min-height:36px}
+.syntax-code .d-code pre{padding:1.1cqw 1.4cqw;font-size:clamp(13px,min(1.48cqw,2.36dvh),27px)}
+.syntax-code .d-code .d-out+pre{font-family:inherit;letter-spacing:normal}
+#syntaxDialog{max-width:min(1150px,94vw);max-height:92dvh}
+#syntaxDialog[open]{display:flex;flex-direction:column}
+#syntaxDialog .modalHead{gap:12px;flex-wrap:wrap}
+#syntaxLesson{max-width:100%;min-width:0;padding:9px 12px;border:1px solid var(--border);background:var(--paper);color:var(--fg);font:inherit;border-radius:8px;margin-left:auto}
+#syntaxBody{padding:0 2vw 2vw;container-type:inline-size;overflow:auto;overscroll-behavior:contain}
+.syntax-pair{display:grid;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);gap:2cqw;align-items:start;margin-top:1.5cqw}
+@container(max-width:735px){.syntax-pair{grid-template-columns:1fr}}
+@media(max-width:1440px){.d-shortcuts{display:none}}
+@media(max-width:790px){#docParse span,#docTerms span{display:none}#docParse,#docTerms{min-width:30px}}
+@media(max-width:640px){#syntaxLesson{order:3;width:100%}#syntaxDialog .modalHead{padding:8px 14px}#syntaxBody{padding:10px 12px 20px}}
+
+.syntax-table th:first-child{width:34%}
+@media(min-width:950px) and (max-height:820px){
+ .presenting .syntax-table .d-table :is(td,th){padding:6px 12px}
+ .presenting .syntax-table table{font-size:clamp(15px,2.24dvh,18px)}
 }

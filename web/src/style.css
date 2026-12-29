@@ -224,3 +224,5 @@ nav{flex:1;min-height:0}
 .reading table{table-layout:fixed}
 .reading td,.reading th{overflow-wrap:anywhere}
 .reading h4{margin:18px 0 10px}
+/* Keep each typed character visible when reading operators such as == or >-. */
+pre,code,textarea,.cm-content,#console,.syntax-table td:first-child{font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0}

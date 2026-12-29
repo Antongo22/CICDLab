@@ -2,6 +2,7 @@ import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
+import {syntax} from './src/syntax.js'
 import {terms} from './src/terms.js'
 import {experiments} from './src/experiments.js'
 import {full,lessonPlan,sections,address} from './src/deck.js'
@@ -10,6 +11,17 @@ const read=f=>readFileSync(f,'utf8')
 const dom=new JSDOM(read('index.html'),{runScripts:'outside-only',pretendToBeVisual:true,url:'https://unit.invalid/'})
 const w=dom.window,d=w.document,$=id=>d.getElementById(id)
 w.HTMLDialogElement.prototype.showModal ??= function(){this.open=true}
+w.HTMLDialogElement.prototype.close ??= function(){this.open=false}
+function checkReference(page){
+ const url=w.location.hash
+ $('docParse').click()
+ assert.ok($('syntaxDialog').open)
+ assert.equal(+$('syntaxLesson').value,page.lesson)
+ if(page.syntaxPart)assert.equal(d.querySelector('#syntaxBody [aria-pressed=true]').textContent,page.syntaxPart)
+ $('syntaxClose').click()
+ assert.ok(!$('syntaxDialog').open)
+ assert.equal(w.location.hash,url)
+}
 w.Range.prototype.getClientRects=()=>[]
 w.Range.prototype.getBoundingClientRect=()=>new w.DOMRect()
 w.fetch=async path=>({ok:true,json:async()=>path==='/api/state'?{passed:[]}:
@@ -37,6 +49,27 @@ try {
   $('docReveal').click()
   assert.equal($('docAnswer').hidden,false)
   $('docReveal').click()
+  checkReference(page)
+  if(page.visual.type==='syntax'){
+   const parts=syntax[page.lesson-1]
+   const buttons=d.querySelectorAll('#docPage [data-part]')
+   assert.equal(buttons.length,parts.length)
+   assert.ok(parts.length>=3)
+   assert.equal(parts.at(-1).tab,'Журнал')
+   for(const [i,p] of parts.entries()){
+    buttons[i].click()
+    assert.equal(buttons[i].getAttribute('aria-pressed'),'true')
+    assert.deepEqual(Array.from($('syntaxTable').querySelectorAll('td'),el=>el.textContent),p.rows.flat())
+    $('syntaxExample').click()
+    assert.ok($('syntaxTable').hidden&&!$('syntaxCode').hidden)
+    assert.deepEqual(Array.from($('syntaxCode').querySelectorAll('pre'),el=>el.textContent),[p.code,p.out])
+    $('docParse').click()
+    assert.equal(d.querySelector('#syntaxBody [aria-pressed=true]').textContent,p.tab)
+    $('syntaxClose').click()
+    $('syntaxExplain').click()
+    assert.ok(!$('syntaxTable').hidden&&$('syntaxCode').hidden)
+   }
+  }
   if(page.visual.type==='walk'){
    const lines=page.visual.text.split('\n')
    for(let i=1;i<=lines.length;i++){
@@ -70,6 +103,7 @@ try {
  $('docClass').click()
  for(const page of lessonPlan){
   assert.equal($('slideTitle').textContent,page.title)
+  checkReference(page)
   $('docDeep').click()
   $('docClass').click()
   assert.equal($('slideTitle').textContent,page.title)

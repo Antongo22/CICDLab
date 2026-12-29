@@ -1,6 +1,7 @@
 import './docs.css'
 import {chapters,full,lessonPlan,sections,address} from './deck.js'
 import {setupVisuals} from './visuals.js'
+import {syntax} from './syntax.js'
 import {terms} from './terms.js'
 import './visuals.css'
 import {course} from './course'
@@ -48,6 +49,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     </div>
     <div class="d-foot">
      ${button('docPractice',Code2,'К практике')}
+     ${button('docParse',FileText,'Разбор синтаксиса')}
      ${button('docTerms',BookA,'Словарь')}
      ${button('docToggleNotes',NotebookPen,'Пояснение')}
      <div class="d-shortcuts"><kbd>←</kbd><kbd>→</kbd> Слайды <span id="docStepKeys"><kbd>↑</kbd><kbd>↓</kbd> Шаги</span> <kbd>A</kbd> Ответ <span id="docFullKeys"><kbd>F</kbd> Весь экран</span></div>
@@ -59,6 +61,13 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
      <div id="docLine"></div>
     </div>
   </div>
+  <dialog id="syntaxDialog" aria-labelledby="syntaxTitle">
+   <div class="modalHead"><h2 id="syntaxTitle">Разбор синтаксиса</h2>
+    <select id="syntaxLesson" aria-label="Тема разбора">${course.map(([title],i)=>`<option value="${i+1}">${num(i+1)} · ${esc(title)}</option>`).join('')}</select>
+    ${compact('syntaxClose',X,'Закрыть разбор')}
+   </div>
+   <div id="syntaxBody"></div>
+  </dialog>
   <dialog id="docDictionary" aria-labelledby="termTitle">
    <div class="modalHead"><h2 id="termTitle">Словарь CI/CD</h2>${compact('termClose',X,'Закрыть словарь')}</div>
    <input type="search" id="termSearch" aria-label="Найти термин" placeholder="Поиск по названию и объяснению" autocomplete="off">
@@ -97,12 +106,64 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  function formatCode(text){
   return text.split('\n').map(line=>{
    if(line.trim().startsWith('#'))return '<i>'+esc(line)+'</i>'
-   const key=line.match(/^(\s*(?:- )?[\w.]+:)(.*)$/)
+   const key=line.match(/^(\s*(?:- )?[\w.-]+:)(.*)$/)
    const part=(key?key[2]:line).split(/({{.*?}}|{%.*?%})/g).map((token,i)=>i%2?`<em>${esc(token)}</em>`:esc(token)).join('')
    return (key?'<b>'+esc(key[1])+'</b>':'')+part
   }).join('\n')
  }
+ function fragments(n){
+  return `<div class="v-choices syntax-parts" role="group" aria-label="Фрагмент">${syntax[n-1].map(({tab},i)=>
+   `<button data-part="${i}" aria-pressed="false">${esc(tab)}</button>`).join('')}</div>`
+ }
+ function bindParts(area,n,initial=0){
+  const buttons=area.querySelectorAll('[data-part]')
+  function select(index){
+   const {where,code,out,rows}=syntax[n-1][index]
+   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+   area.querySelector('.syntax-table').innerHTML=visual({type:'table',rows:[['Запись','Как читать'],...rows]})
+   area.querySelector('.syntax-code').innerHTML=`<div class="d-code"><div class="d-caption">${esc(where)}</div>
+    <pre>${formatCode(code)}</pre><div class="d-out">${syntax[n-1][index].tab==='Журнал'?'Строки журнала':'Результат'}</div><pre>${esc(out)}</pre></div>`
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>select(i))
+  select(initial)
+ }
+ const dialog=$('syntaxDialog')
+ function showSyntax(n,part){
+  $('syntaxLesson').value=String(n)
+  $('syntaxBody').innerHTML=fragments(n)+'<div class="syntax-pair"><div class="syntax-code"></div><div class="syntax-table"></div></div>'
+  bindParts($('syntaxBody'),n,Math.max(0,syntax[n-1].findIndex(x=>x.tab===part)))
+  $('syntaxBody').scrollTop=0
+ }
+ $('syntaxLesson').onchange=e=>showSyntax(+e.target.value)
+ $('syntaxClose').onclick=()=>dialog.close()
+ $('docParse').onclick=()=>{
+  const page=entry()
+  const selected=$('docPage').querySelector('[data-part][aria-pressed=true]')
+  const part=selected?.textContent||page.syntaxPart||defaultPart(page)
+  showSyntax(page.lesson,part)
+  dialog.showModal()
+ }
+ function defaultPart(page){
+  const step=Number($('docPage').querySelector('[data-frame][aria-pressed=true]')?.dataset.frame)+1
+  if(page.visual.type==='walk' && page.id==='01')return step<=6?'Сценарий':'Шаги'
+  if(page.visual.type==='walk' && page.id==='08')return step<=2?'Образ':'Команда'
+  if(page.visual.type==='walk'){
+   const byLine={
+    4:step>3?'Подстановка':'Матрица',5:'Файлы',6:'Получение',7:step===6?'Кнопка':'Условие',
+    9:step>2?'Сравнения':'Правило',10:step>1?'Участники':'Порядок',11:step>4?'Тег':'Копии',
+    12:step>2?'Две команды':'Значение',13:'Получить',15:step>2?'Откат':'Выпуск'
+   }
+   return byLine[page.lesson]
+  }
+  if(page.key===2)return ({4:'Подстановка',7:'Кнопка',8:'Команда',11:'Тег',15:'Выпуск'})[page.lesson]
+  if(page.key===6)return 'Журнал'
+  if(page.key===7)return ({2:'Запуск',4:'Подстановка',6:'Получение',7:'Кнопка',9:'Источники',11:'Тег',13:'Получить',14:'Кнопка',15:'Сбой'})[page.lesson]
+ }
  function visual(v){
+  if(v.type==='syntax')return `<div class="v-choices syntax-tabs">
+    <button aria-pressed="true" aria-controls="syntaxTable" id="syntaxExplain">Разбор</button>
+    <button aria-pressed="false" aria-controls="syntaxCode" id="syntaxExample">Код и вывод</button>
+   </div><div class="syntax-table" id="syntaxTable"></div><div class="syntax-code" id="syntaxCode" hidden></div>`
   const widget=visuals.html(v)
   if(widget)return widget
   if(v.type==='flow')return `<ol class="d-flow">${v.steps.map(([symbol,name,detail])=>
@@ -177,6 +238,18 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     <button id="docReveal" aria-controls="docAnswer"></button>
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
+  if(item.visual.type==='syntax'){
+   $('docPage').querySelector('.d-copy').insertAdjacentHTML('beforeend',fragments(item.lesson))
+   bindParts($('docPage'),item.lesson)
+   function switchView(code){
+    $('syntaxTable').hidden=code
+    $('syntaxCode').hidden=!code
+    $('syntaxExplain').setAttribute('aria-pressed',!code)
+    $('syntaxExample').setAttribute('aria-pressed',code)
+   }
+   $('syntaxExplain').onclick=()=>switchView(false)
+   $('syntaxExample').onclick=()=>switchView(true)
+  }
   visuals.attach(item.visual,lesson=>exit(true,lesson))
   $('docReveal').title='Показать или скрыть ответ (A)'
   $('docReveal').onclick=toggleAnswer
@@ -226,6 +299,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  }
  function display(list,i,present,push=false){
   if(!list[i])return
+  if(dialog.open)dialog.close()
   if(root.hidden){
    returnTo=document.activeElement
    for(const el of document.querySelectorAll('body > header,body > main,body > aside'))el.inert=true
@@ -245,6 +319,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  }
  function hide(){
   if(root.hidden)return
+  if(dialog.open)dialog.close()
   if($('docDictionary').open)$('docDictionary').close()
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
   root.hidden=true
@@ -352,6 +427,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if(dialog.open)return
   if(e.target instanceof HTMLInputElement && !$('docDictionary').open && e.key!=='Escape')return
   const key=e.key
   if($('docDictionary').open){

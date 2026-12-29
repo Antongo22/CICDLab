@@ -2,6 +2,7 @@
 // Reads only public templates. Never consult work/ or saved progress.
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {practice} from './src/course.js'
+import {syntax} from './src/syntax.js'
 import {topics} from './src/topics.js'
 
 function publish(path,content){
@@ -151,11 +152,13 @@ for(const [i,p] of practice.entries()){
   'В первом фрагменте rules находится внутри задания. Во втором показана та же область, дополненная условием.',
   'Для этого опыта нужна отдельная папка.'
  ][i]
- const intro15=n===15?lines('Перед показом открой второй терминал в корне CICDLab. Подготовь изолированную копию. Команда mktemp с параметром -d создаёт временную папку вместо файла. Дефис здесь отмечает параметр команды. Запись $(...) подставляет напечатанный путь, знак = сохраняет его в переменной demo. Кавычки вокруг "$demo" сохраняют путь целиком. cp копирует файл в эту папку, cd переходит в неё.',
- block('bash','demo=$(mktemp -d)\ncp examples/intro/ci.py "$demo/"\ncd "$demo"')):''
+ const intro15=n===15?'Сначала выполни команды из раздела «Подготовка» выше. Проверяй выпуск в той же временной папке. Для запуска примера курса через ./lab вернись в корень проекта в другом терминале.':''
  const theory=lines('## Теория','### С нуля · '+t.title,intros[i],t.why,t.tool,
  '### Минимальный пример',context,t.explain,block([1,15].includes(n)?'bash':'yaml',t.mini),'Ожидаемый эффект',block('text',t.output),
- '### Синтаксис','| Запись | Что означает |\n|---|---|\n'+t.syntax.map(([k,v])=>`| ${fmt(k)} | ${v} |`).join('\n'),
+ '### Разбор синтаксиса',syntax[i].map(({tab,where,code,out,rows})=>lines(
+  '#### '+tab,where,block(where.startsWith('Терминал')||where.startsWith('Та же папка')?'bash':where.startsWith('Параметры')||where.startsWith('Расположение')?'text':'yaml',code),
+  '| Запись | Как читать |\n|---|---|\n'+rows.map(([k,v])=>`| ${fmt(k)} | ${v} |`).join('\n'),
+  tab==='Журнал'?'**Строки журнала**':'**Результат**',block('text',out))).join('\n\n'),
  '### Пример по строкам',intro15||'Фрагмент показывает изучаемую часть. Полный пример запускается отдельно от редактора.',
  block(n===15?'bash':'yaml',t.code),t.lines.map((s,k)=>`${k+1}. ${s}`).join('\n'),t.detail,
  '### Порядок выполнения',t.trace.map(v=>'- '+v.replace('|',' — ')).join('\n'),t.extra,

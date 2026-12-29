@@ -200,11 +200,13 @@ export const sections=[
  {title:'Тот же процесс в GitLab',minutes:26,count:13},
  {title:'Отказ, откат и практика',minutes:10,count:5}
 ]
+// The quick reference opens at the part being discussed, without leaving the class.
+const syntaxParts={6:'Команда',7:'Журнал',9:'YAML',10:'Пути',11:'Сценарий',12:'Шаги',16:'Журнал',17:'Два условия',18:'Два условия',25:'Кнопка',28:'Образ',30:'Правило',39:'Кнопка',41:'Выпуск',42:'Сбой',44:'Запуск',45:'Терминал'}
 let elapsed=0,block=0
 export const lecture=cards.map((item,i)=>{
  const start=elapsed
  elapsed+=2
  const b=block
  if(elapsed===sections.slice(0,b+1).reduce((sum,s)=>sum+s.minutes,0))block++
- return {...item,block:b,interval:`${start}–${elapsed} мин`}
+ return {...item,syntaxPart:syntaxParts[i+1],block:b,interval:`${start}–${elapsed} мин`}
 })

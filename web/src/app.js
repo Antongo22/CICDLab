@@ -151,7 +151,7 @@ function renderReading(){
  const task=practice[n-1]
  const linkButtons=`<div class="lesson-links">
     <button id="fromZero" class="secondary">${icon(BookOpen,15)}С нуля</button>
-    <button id="docSyntax">Синтаксис</button>
+    <button id="docSyntax">Разбор синтаксиса</button>
     <button id="docExample">По строкам</button>
     <button id="docTry">Опыт</button>
     <button id="docMistake">Частая ошибка</button>
@@ -179,7 +179,8 @@ function renderReading(){
   click('tryExample',()=>start('example'))
  }
  else {
-  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
+  html('reading',`<div class="lesson-links"><button id="hintSyntax">Разбор синтаксиса</button></div><h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
+  click('hintSyntax',()=>docs.example(n,3))
   if(lab.hasSolution){
    const next=$('reading').querySelector('p:last-child > a:only-child')?.parentElement
    const button=`<p><button class="secondary" id="answer" aria-haspopup="dialog">${icon(Code2)}Показать решение</button></p>`

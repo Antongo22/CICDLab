@@ -47,6 +47,11 @@ class TestCourse(unittest.TestCase):
         for n in IDS:
             with self.subTest(n=n):
                 output = self.cli("example", n)
+                lesson = (self.root / "lessons" / f"{n}.md").read_text()
+                excerpt = lesson.split("**Строки журнала**\n\n```text\n")[1].split("\n```")[0]
+                log = iter(line.strip() for line in output.splitlines())
+                for expected in excerpt.splitlines():
+                    self.assertIn(expected, log, f"Урок {n}, строка {expected!r} отсутствует или нарушен порядок")
                 self.assertIn("✓", output)
                 self.assertNotIn("зачтён", output)
                 self.assertNotIn("нет запуска", output.lower())
