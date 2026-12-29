@@ -186,6 +186,13 @@ def graph(doc, gh):
             else:
                 deps[name] = [key for key, value in jobs.items()
                               if value.get("stage", "test") in stages[:stages.index(stage)]]
+    for name, previous in deps.items():
+        expect(len(previous) == len(set(previous)), f"{name} · в списке зависимостей есть повтор.")
+        if not gh:
+            for dep in previous:
+                expect(dep in jobs and stages.index(jobs[dep].get("stage", "test")) <=
+                       stages.index(jobs[name].get("stage", "test")),
+                       f"{name} · нельзя зависеть от отсутствующей job или более поздней стадии.")
     order = []
     while len(order) < len(jobs):
         ready = [key for key in jobs if key not in order and set(deps[key]) <= set(order)]
@@ -251,10 +258,12 @@ class Pipeline:
                     if mode == "run" and not plan:
                         folder = Path(tempfile.mkdtemp(dir=tmp))
                         try:
-                            self.run_job(name, job, folder, store, event)
+                            self.run_job(name, job, folder, store, event, version)
                         finally:
                             if output:
                                 self.collect(folder, output / name)
+            if not plan and "manual" in schedule.values():
+                print("Ожидание кнопки. Для подтверждения задай approve=1 и повтори запуск.")
             if "deploy" in self.jobs and "deploy" not in schedule:
                 print("  deploy · пропущен по условию")
 
@@ -266,10 +275,13 @@ class Pipeline:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(folder/file, target)
 
-    def run_job(self, name, job, folder, store, event):
+    def run_job(self, name, job, folder, store, event, version):
         script = folder / "ci.py"
         source = Path("examples/intro/ci.py")
         if not self.gh:
+            image = job.get("image", self.doc["default"]["image"])
+            expect(isinstance(image, str), "Имя образа должно быть строкой.")
+            print("    Образ в модели · " + image.replace("${PY}", version))
             shutil.copyfile(source, script)
             for dep in job.get("needs", []):
                 if dep.get("artifacts", True) and dep["job"] in store:
@@ -279,6 +291,11 @@ class Pipeline:
                 shutil.copyfile(source, script)
             elif isinstance(step, tuple):
                 kind, key = step
+                if kind == "python":
+                    expect(isinstance(key, str), "Укажи версию Python строкой.")
+                    if re.fullmatch(r"\$\{\{\s*matrix\.py\s*\}\}", key):
+                        expect(version, "Для matrix.py объяви список версий py.")
+                        key = version
                 if kind == "upload":
                     expect((folder/"dist").is_dir(), "Сначала создай dist/ в этой job.")
                     store[key] = shutil.copytree(folder/"dist", folder/"uploaded")

@@ -3,8 +3,9 @@
   "name": "cicdlab-local",
   "private": true,
   "scripts": {
+    "lessons": "node lessons.mjs",
     "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node test.mjs && node test-docs.mjs"
+    "test": "node lessons.mjs --check && node test.mjs && node test-docs.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

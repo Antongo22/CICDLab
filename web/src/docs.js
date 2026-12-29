@@ -136,7 +136,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   const group=full.filter(p=>p.id===item.id)
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
    `<span>Тема ${num(item.chapter+1)}</span> ${esc(chapter().title)}`
-  $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${sections[item.block].minutes} мин на блок</span>
+  $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${item.interval}</span>
    <button id="docDeep">Вся тема ${icon(ArrowRight,15)}</button>`:
    group.map(page=>`<button data-step="${page.key}" aria-current="${page===item?'step':'false'}">${page.tab}</button>`).join('')
   $('docClass').innerHTML=paced()?icon(BookOpenText,17)+'<span>Все темы</span>':
@@ -352,6 +352,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if(e.target instanceof HTMLInputElement && !$('docDictionary').open && e.key!=='Escape')return
   const key=e.key
   if($('docDictionary').open){
    if(key==='Escape'){

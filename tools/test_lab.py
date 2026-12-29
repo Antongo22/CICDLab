@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
+from checks import compare, sample
 from pipeline import Event, Pipeline
 from progress import IDS
 
@@ -42,6 +43,60 @@ class TestCourse(unittest.TestCase):
             f.write("# changed\n")
         self.assertIn("14/15", self.cli())
 
+    def test_teaching_examples(self):
+        for n in IDS:
+            with self.subTest(n=n):
+                output = self.cli("example", n)
+                self.assertIn("✓", output)
+                self.assertNotIn("зачтён", output)
+                self.assertNotIn("нет запуска", output.lower())
+        for version in ("3.13", "3.14"):
+            self.assertIn(f"python · {version}", self.cli("example", "04"))
+            self.assertIn(f"python:{version}-slim", self.cli("example", "11"))
+
+    def test_contracts(self):
+        cases = [
+            ("01", "ci.py test", "ci.py lint"),
+            ("02", "branches: [main]", "branches: [main, dev]"),
+            ("03", "[lint, test]", "[lint]"),
+            ("04", "$"+"{{ matrix.py }}", '"3.13"'),
+            ("05", "305", "306"),
+            ("06", "name: site", "name: draft"),
+            ("07", "refs/heads/main", "refs/heads/release"),
+            ("08", "ci.py test", "ci.py lint"),
+            ("09", "merge_request_event", "web"),
+            ("10", "[check, package]", "[package, check]"),
+            ("11", "$"+"{PY}", "3.14"),
+            ("12", '"305"', "305"),
+            ("13", "artifacts: true", "artifacts: false"),
+            ("14", "allow_failure: false", "allow_failure: true"),
+            ("15", "ci.py release", "ci.py verify"),
+        ]
+        for n, old, new in cases:
+            for path in (self.root/"solutions"/n).glob("*.yml"):
+                with self.subTest(file=path):
+                    text = path.read_text()
+                    self.assertIn(old, text)
+                    with self.assertRaises(ValueError):
+                        compare(Pipeline(text.replace(old, new, 1), path.name == "site.yml"),
+                                sample(n, path.name))
+
+    def test_scenarios(self):
+        for n in ("02", "09"):
+            self.assertIn("Нет запуска", self.cli("demo", n, "-e", "branch=feature"))
+            self.assertIn("Ran 2 tests", self.cli("demo", n, "-e", "event=request"))
+        self.assertIn("пропущен", self.cli("demo", "07", "-e", "branch=feature"))
+        self.assertIn("Нет запуска", self.cli("demo", "14", "-e", "event=manual"))
+        self.assertNotIn("staging OK", self.cli("demo", "14", "-e", "approve=0"))
+        self.assertIn("старт", self.cli("demo", "03"))
+        self.cli("demo", "15")
+        out = self.root / "sandbox/demo/15"
+        for platform in ("github", "gitlab"):
+            path = out / platform
+            data = (path/"deploy/staging/index.html").read_bytes()
+            self.assertEqual(data, (path/"build/dist/index.html").read_bytes())
+            self.assertIn("серверная 305", data.decode())
+
     def test_bad_yaml_and_commands(self):
         for content in ("jobs: {}\njobs: {}", "on: [", "jobs: &a [*a]"):
             with self.assertRaises(ValueError):
@@ -74,6 +129,8 @@ else:
     def test_release(self):
         for n in ("07", "14"):
             self.assertIn("Откат выполнен", self.cli("demo", n, "-e", "fault=1", fail=True))
+            restored = self.root/"sandbox/demo"/n/"deploy/staging/index.html"
+            self.assertIn("серверная 101", restored.read_text())
             self.assertIn("пропущен", self.cli("demo", n, "-e", "event=request"))
         self.assertIn("manual", self.cli("demo", "14", "-e", "approve=0"))
         self.assertEqual(self.cli("demo", "15").count("staging OK"), 2)

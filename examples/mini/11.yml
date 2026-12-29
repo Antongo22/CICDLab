@@ -1,0 +1,8 @@
+default:
+  image: python:3.13-slim
+lint:
+  parallel:
+    matrix:
+      - PY: ["3.13", "3.14"]
+  image: python:${PY}-slim
+  script: python ci.py lint

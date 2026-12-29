@@ -23,7 +23,7 @@ def scenario(n, gh, params):
 
 def main():
     parser = argparse.ArgumentParser(description="CICDLab · ./lab web для запуска в браузере")
-    parser.add_argument("action", nargs="?", choices=["learn", "hint", "demo", "run", "plan", "check", "doctor"])
+    parser.add_argument("action", nargs="?", choices=["learn", "hint", "example", "demo", "run", "plan", "check", "doctor"])
     parser.add_argument("lesson", nargs="?", type=int, choices=range(1, 16))
     parser.add_argument("-e", action="append", default=[], metavar="имя=значение")
     args = parser.parse_args()
@@ -45,7 +45,15 @@ def main():
         print(Path(f"lessons/{n}.md").read_text().split("## Подсказка")[int(args.action == "hint")])
         return
     expect(not args.e or args.action in ("plan", "run", "demo"), "У проверки свои параметры.")
+    expect(all("=" in item for item in args.e), "После -e укажи имя=значение без пробелов.")
     params = dict(item.split("=", 1) for item in args.e)
+    expect(len(params) == len(args.e), "Укажи каждый параметр только один раз.")
+    if args.action == "example":
+        example = Path(f"examples/mini/{n}.yml")
+        print(f"Пример · {example} · папка с исходным ci.py", flush=True)
+        event = Event("manual" if n == "07" else "push", "release", approve=True)
+        Pipeline(example.read_bytes(), args.lesson <= 7).execute(event)
+        return
     files = snapshot(n)
     demo = args.action == "demo"
     check = args.action == "check"
@@ -57,6 +65,7 @@ def main():
     for path, content in files.items():
         name = Path(path).name
         gh = name == "site.yml"
+        print(f"\nФайл · {name}", flush=True)
         pipe = sample(n, name) if demo else Pipeline(content, gh)
         if check:
             compare(pipe, sample(n, name))

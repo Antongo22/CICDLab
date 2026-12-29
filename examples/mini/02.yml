@@ -1,0 +1,13 @@
+name: Status
+on:
+  push:
+    branches: [release]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py lint

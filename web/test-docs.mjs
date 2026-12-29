@@ -2,6 +2,8 @@ import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
+import {terms} from './src/terms.js'
+import {experiments} from './src/experiments.js'
 import {full,lessonPlan,sections,address} from './src/deck.js'
 
 const read=f=>readFileSync(f,'utf8')
@@ -16,6 +18,15 @@ try {
  w.eval(read('dist/app.js'))
  await delay(50)
  assert.equal(lessonPlan.length,45)
+ assert.equal(full.length,154)
+ assert.equal(new Set(full.map(address)).size,full.length)
+ assert.equal(experiments.length,15)
+ for(let n=1;n<=15;n++){
+  const group=full.filter(p=>p.id===String(n).padStart(2,'0'))
+  assert.deepEqual(group.map(p=>p.tab),['Задача','Пример','Синтаксис','Строки','Ход','Опыт','Ошибка','Вопрос','Практика'])
+ }
+ lessonPlan.forEach((card,i)=>assert.equal(card.interval,(i*2)+'–'+(i*2+2)+' мин'))
+ assert.equal(terms.length,68)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
  assert.equal(sections.reduce((sum,s)=>sum+s.minutes,0),90)
  $('openDocs').click()
@@ -34,11 +45,25 @@ try {
     assert.ok(line.classList.contains('marked'),page.title+' line '+i)
    }
   }
-  if(page.visual.type==='pipeline'){
-   d.querySelector('[data-event="manual"]').click()
-   assert.equal($('vJob2').textContent,'✓')
-   d.querySelector('[data-test="fail"]').click()
-   assert.equal($('vJob2').textContent,'–')
+  if(page.visual.type==='experiment'){
+   const v=page.visual
+   const inputs=v.fields.map(f=>f.value??0)
+   const result=()=>[$('vSource').textContent,$('vOutput').textContent,$('vStatus').textContent]
+   const initial=result()
+   assert.deepEqual(initial,v.compute(...inputs))
+   for(const button of d.querySelectorAll('button[data-index]')){
+    button.click()
+    inputs[button.dataset.index]=+button.dataset.value
+    assert.deepEqual(result(),v.compute(...inputs))
+   }
+   for(const el of d.querySelectorAll('input[data-index]')){
+    el.value='000'
+    inputs[el.dataset.index]='000'
+    el.dispatchEvent(new w.Event('input'))
+    assert.deepEqual(result(),v.compute(...inputs))
+   }
+   $('vReset').click()
+   assert.deepEqual(result(),initial)
   }
   $('docNext').click()
  }
@@ -51,6 +76,6 @@ try {
   $('docNext').click()
  }
  $('docTerms').click()
- assert.equal(d.querySelectorAll('#termList dt').length,40)
+ assert.equal(d.querySelectorAll('#termList dt').length,terms.length)
  console.log(full.length+' slides, 45-slide class, navigation, examples and glossary OK')
 } finally {w.close()}

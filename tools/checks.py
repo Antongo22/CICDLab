@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 
-from pipeline import Event, Pipeline, commands, expect, versions, rule
+from pipeline import Event, Pipeline, commands, expect, versions, rule, triggered
 
 
 def sample(n, path):
@@ -13,29 +13,49 @@ def operations(job, github):
     result = []
     for step in commands(job, github):
         if isinstance(step, tuple) and step[0] == "python" and isinstance(step[1], str):
-            step = ("python", re.sub(r"\s", "", step[1]))
+            if re.fullmatch(r"\$\{\{\s*matrix\.py\s*\}\}", step[1]):
+                step = ("python", "matrix:py")
+            else:
+                step = ("python", "literal:" + step[1])
         result.append(step)
     return result
+
+
+def describe(schedule):
+    if not schedule:
+        return "нет запуска"
+    return ", ".join(name + {"run": "", "manual": " (ждёт кнопки)",
+                             "optional": " (необязательно)"}[mode]
+                     for name, mode in sorted(schedule.items()))
 
 
 def compare(actual, target):
     gh = actual.gh
     expect(actual.jobs.keys() == target.jobs.keys(), "Нужны jobs с именами " + ", ".join(target.jobs))
-    expect(actual.room == target.room, f"Нужен кабинет {target.room}. Проверь раздел {'env' if gh else 'variables'}.")
+    expect(actual.room == target.room, f"Нужен номер серверной {target.room}. Проверь раздел {'env' if gh else 'variables'}.")
     if gh and isinstance(target.doc["on"], dict):
         events = actual.doc["on"]
         expect(isinstance(events, dict) and events.get("push") == {"branches": ["main"]},
                "Отфильтруй push по единственной ветке main в разделе on.")
         expect(not events.get("pull_request"), "Оставь pull_request без фильтра целевой ветки.")
+    if not gh and "workflow" in target.doc:
+        expect("workflow" in actual.doc, "Опиши отбор всего запуска в workflow.")
     for event in [Event(), Event("push", "feature"), Event("request"), Event("request", "develop"),
                   Event("manual"), Event("manual", "feature"), Event(approve=True)]:
         expected = target.schedule(event)
         got = actual.schedule(event)
-        label = f"{event.kind} / {event.branch}"
-        expect(got == expected, f"{label} · ожидается {expected or 'пропуск'}, получено {got or 'пропуск'}. "
+        label = f"event={event.kind}, branch={event.branch}"
+        if not gh and "deploy" in target.jobs:
+            label += f", approve={int(event.approve)}"
+        expect(triggered(actual.doc, event, gh) == triggered(target.doc, event, gh),
+               f"{label} · " + ("нужен запуск." if expected else "не должно быть запуска."))
+        expect(got == expected,
+               f"{label} · ожидается {describe(expected)}, получено {describe(got)}. "
                "Сверь события, ветки и условия запуска.")
     for name, wanted in target.jobs.items():
         job = actual.jobs[name]
+        if not gh and "needs" not in wanted:
+            expect("needs" not in job, f"{name} · используй общий порядок стадий без явных зависимостей.")
         expect(set(actual.deps[name]) == set(target.deps[name]),
                f"{name} · проверь зависимости. Требуются {', '.join(target.deps[name]) or 'независимый старт'}.")
         expect(sorted(versions(job, gh)) == sorted(versions(wanted, gh)),
@@ -57,7 +77,11 @@ def compare(actual, target):
             if i >= len(steps) or step != steps[i]:
                 detail = {"python": "подставь версию из матрицы в setup-python",
                           "upload": "загрузи dist/ как site", "download": "скачай site в dist/"}
-                hint = detail[step[0]] if isinstance(step, tuple) else step
+                modes = {"test": "запусти тесты поведения", "lint": "проверь оформление кода",
+                         "build": "собери файлы страницы", "verify": "проверь сумму и страницу",
+                         "release": "установи страницу и проверь HTTP-ответ",
+                         "checkout": "получи исходники"}
+                hint = detail[step[0]] if isinstance(step, tuple) else modes[step.split()[-1]]
                 raise ValueError(f"{name} · шаг {i+1}. Проверь действие «{hint}».")
         expect(len(steps) == len(correct), f"{name} · убери лишние шаги.")
     if not gh:

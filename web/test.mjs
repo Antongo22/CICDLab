@@ -60,8 +60,17 @@ try {
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
   }
-  $('tabs').children[1].click()
-  assert.ok($('reading').textContent.length>500)
+  for(const [id,key] of [['docExample',4],['docTry',7],['docMistake',5],['docSyntax',3]]){
+   $(id).click()
+   assert.ok(!$('docs').hidden)
+   assert.ok(w.location.hash.endsWith('/'+key))
+   $('docClose').click()
+  }
+  $('fromZero').click()
+  assert.ok($('reading').textContent.length>1600)
+  assert.ok($('tryExample'))
+  assert.match($('reading').textContent,/Карта заготовки/)
+  assert.ok(!$('reading').textContent.includes('undefined'))
   assert.ok(!$('answer')&&!$('opt-answer'))
   const editor=$('editor').textContent
   const id=String(i+1).padStart(2,'0')

@@ -28,7 +28,7 @@ LESSONS = {f.stem: f for f in Path("lessons").glob("[0-9][0-9].md")}
 FILES = {n: sorted(str(p.relative_to(Path("starters")/n))
                    for p in (Path("starters")/n).rglob("*")
                    if p.suffix == ".yml" and p.is_file()) for n in LESSONS}
-ACTIONS = {"run", "plan", "demo", "check"}
+ACTIONS = {"run", "plan", "demo", "example", "check"}
 
 
 class Invalid(Exception):

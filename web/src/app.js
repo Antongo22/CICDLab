@@ -1,6 +1,6 @@
 import './style.css'
 import {setupDocs} from './docs'
-import {course} from './course'
+import {course,practice} from './course'
 import MarkdownIt from 'markdown-it'
 import {EditorState} from '@codemirror/state'
 import {EditorView,keymap,lineNumbers,highlightActiveLine,highlightActiveLineGutter,drawSelection} from '@codemirror/view'
@@ -145,26 +145,39 @@ function renderNav(){
  $('env').title='Среда выполнения'
 }
 function renderReading(){
- const [title,mins,summary,steps,expected,tip]=course[n-1]
+ const {goal:summary,steps,result:expected}=practice[n-1]
  const [text,hint]=lab.text.split('## Подсказка')
- const theory=text.split('## Проверь себя')[0].split('\n').slice(4).join('\n')
+ const theory=text.split('## Теория')[1].split('## Что подготовлено')[0]
+ const task=practice[n-1]
+ const linkButtons=`<div class="lesson-links">
+    <button id="fromZero" class="secondary">${icon(BookOpen,15)}С нуля</button>
+    <button id="docSyntax">Синтаксис</button>
+    <button id="docExample">По строкам</button>
+    <button id="docTry">Опыт</button>
+    <button id="docMistake">Частая ошибка</button>
+   </div>`
  const labels=['Задание','Теория','Подсказка']
  html('tabs',labels.map((l,i)=>`<button class="${tab===i?'on':''}">${icon([ListChecks,BookOpen,Lightbulb][i],17)}${l}</button>`).join(''))
  Array.from($('tabs').children).forEach((btn,i)=>btn.onclick=()=>{tab=i;renderReading()})
  if(tab===0){
   html('reading',`<p class="summary">${md.renderInline(summary)}</p>
-    <div class="lesson-links">
-     <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
-     <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
-    </div>
+    ${linkButtons}
+    <h2>Входные данные</h2><p>${esc(task.start)}</p>
+    <p>Редактируй только YAML — текст с настройками. Для первого знакомства открой «С нуля». Параметры запуска вводятся через меню «…» по одному на строку.</p>
     <h2>Что нужно сделать</h2>
     <ol class="steps">${steps.map(step=>`<li>${md.renderInline(step)}</li>`).join('')}</ol>
     <h2>Ожидаемый результат</h2>
     ${codebox(expected)}
-    <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
-  click('docExample',()=>docs.example(n,4))
-  click('docMistake',()=>docs.example(n,5))
- }else if(tab===1)html('reading',md.render(theory))
+    <p>${esc(task.files)}</p>
+    <h2>Если что-то пошло не так</h2><p>${esc(task.failure)}</p>
+    <h2>Самопроверка</h2><p>${esc(task.check)}</p>
+    <div class="tip">${icon(Info,18)}<div>Каждый запуск начинается с чистой папки. В «Файлах» смотри work, у примера решения отдельный раздел demo. Для зачёта нажми «Проверить». Сохрани имена заданий и остальные настройки заготовки.</div></div>`)
+ }else if(tab===1){
+  html('reading',linkButtons+md.render(theory))
+  const section=Array.from($('reading').querySelectorAll('h3')).find(h=>h.textContent==='Как повторить пример')
+  section.insertAdjacentHTML('afterend','<p><button id="tryExample" class="secondary">Запустить учебный пример</button></p>')
+  click('tryExample',()=>start('example'))
+ }
  else {
   html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
   if(lab.hasSolution){
@@ -174,6 +187,13 @@ function renderReading(){
    else $('reading').insertAdjacentHTML('beforeend',button)
    click('answer',showAnswer)
   }
+ }
+ if(tab!==2){
+  click('fromZero',()=>{tab=1;renderReading()})
+  click('docSyntax',()=>docs.example(n,3))
+  click('docExample',()=>docs.example(n,4))
+  click('docMistake',()=>docs.example(n,5))
+  click('docTry',()=>docs.example(n,7))
  }
  enhance($('reading'));$('reading').scrollTop=0
 }
@@ -239,11 +259,14 @@ function refreshMenu(){
  ].map(([svg,text,id])=>`<button id="opt-${id}">${svg}${text}</button>`).join(''))
  click('opt-plan',()=>start('plan'))
  click('opt-params',()=>{
-  modal('Параметры запуска','<p>По одному параметру на строку. Действуют до смены урока. У проверки свои входные данные.</p><p><code>event</code> — push, request или manual<br><code>branch</code> — main или имя ветки<br><code>approve</code> — 0 или 1 для GitLab<br><code>fault=1</code> — сбой при выпуске</p><textarea id="vars" spellcheck="false" rows="6" placeholder="event=push&#10;branch=main"></textarea><button class="primary" id="setVars">Применить</button>')
+  modal('Параметры запуска','<p>По одному параметру на строку в формате имя=значение. Очисти поле для исходного сценария. Параметры влияют только на запуск и план до смены урока.</p><p><code>event</code> — push (отправка), request (запрос на слияние) или manual (новый запуск из интерфейса)<br><code>branch</code> — имя ветки, для запроса GitHub укажи цель, например main<br><code>approve</code> — 0 (ожидание) или 1 (подтвердить задание GitLab)<br><code>fault=1</code> — сбой при выпуске</p><textarea id="vars" spellcheck="false" rows="6" placeholder="event=push&#10;branch=main"></textarea><button class="primary" id="setVars">Применить</button>')
   $('vars').value=Object.entries(params).map(([k,v])=>k+'='+v).join('\n')
   click('setVars',()=>{
    const entries=$('vars').value.split('\n').filter(l=>l.trim()).map(line=>line.trim().match(/^([a-zA-Z_]\w*)=(.*)$/))
    if(entries.length>16||entries.some(e=>!e||e[2].length>1000)){ $('vars').setCustomValidity('До 16 строк в формате имя=значение');$('vars').reportValidity();return }
+   if(new Set(entries.map(e=>e[1])).size!==entries.length){
+    $('vars').setCustomValidity('Задай каждый параметр только один раз.');$('vars').reportValidity();return
+   }
    params=Object.fromEntries(entries.map(e=>e.slice(1)))
    close();refreshMenu()
    notice(entries.length?'Параметры применены':'Параметры очищены')
@@ -282,7 +305,7 @@ function buttons(){
  $('run').disabled=busy&&!job
  $('editor').inert=busy
 }
-const labels={run:'Запуск',demo:'Эталон',check:'Проверка',plan:'План запуска'}
+const labels={run:'Запуск',demo:'Эталон',example:'Учебный пример',check:'Проверка',plan:'План запуска'}
 async function sync(){
  const state=await api('state')
  progress=state.passed;completed=state.completed

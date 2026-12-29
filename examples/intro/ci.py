@@ -1,4 +1,4 @@
-"""Small, self-contained release pipeline for the college timetable."""
+"""Small, self-contained release pipeline for the equipment directory."""
 import argparse
 import functools
 import hashlib
@@ -13,14 +13,14 @@ import unittest
 
 def page(room):
     if not re.fullmatch(r"[1-9][0-9]{2}", room):
-        raise ValueError("Нужен трёхзначный номер кабинета")
-    return f'<!doctype html><meta charset="utf-8"><h1>Информатика · кабинет {room}</h1>\n'
+        raise ValueError("Нужен трёхзначный номер серверной")
+    return f'<!doctype html><meta charset="utf-8"><h1>Оборудование · серверная {room}</h1>\n'
 
 
-class Schedule(unittest.TestCase):
+class Equipment(unittest.TestCase):
     def test_change(self):
         for room in ("204", "305"):
-            self.assertIn(f"кабинет {room}</h1>", page(room))
+            self.assertIn(f"серверная {room}</h1>", page(room))
 
     def test_invalid(self):
         for value in ("", "000", "301a", "<b>"):
@@ -29,7 +29,7 @@ class Schedule(unittest.TestCase):
 
 
 def test():
-    tests = unittest.defaultTestLoader.loadTestsFromTestCase(Schedule)
+    tests = unittest.defaultTestLoader.loadTestsFromTestCase(Equipment)
     if not unittest.TextTestRunner(verbosity=2).run(tests).wasSuccessful():
         raise SystemExit(1)
 
@@ -49,7 +49,7 @@ def build():
     target.mkdir(exist_ok=True)
     (target / "index.html").write_bytes(data)
     (target / "sha256.txt").write_text(hashlib.sha256(data).hexdigest() + "\n")
-    print(f"dist/index.html · кабинет {room}")
+    print(f"dist/index.html · серверная {room}")
 
 
 def verify():
@@ -57,7 +57,7 @@ def verify():
     if hashlib.sha256(data).hexdigest() != Path("dist/sha256.txt").read_text().strip():
         raise SystemExit("SHA-256 не совпадает. Сборка повреждена.")
     if data != page(os.getenv("ROOM", "204")).encode():
-        raise SystemExit("В файле другой кабинет. Проверь ROOM у обеих jobs.")
+        raise SystemExit("В файле другая серверная. Проверь ROOM у обеих jobs.")
     print("SHA-256 OK")
     return data
 
@@ -67,7 +67,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-def smoke(root, expected):
+def smoke(root, expected, label):
     handler = functools.partial(Quiet, directory=root)
     with HTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, args=(.02,), daemon=True)
@@ -78,7 +78,7 @@ def smoke(root, expected):
             response = conn.getresponse()
             if response.status != 200 or response.read() != expected:
                 raise RuntimeError("HTTP-проверка не прошла")
-            print("HTTP 200 · содержимое верно")
+            print(f"{label} · HTTP 200 · содержимое верно")
         finally:
             conn.close()
             server.shutdown()
@@ -95,10 +95,11 @@ def release():
     try:
         if os.getenv("FAULT") == "1":
             current.write_bytes(b"maintenance")
-        smoke(site, data)
+        smoke(site, data, "Новая версия")
     except Exception as exc:
+        print("Новая версия не прошла проверку. Возвращаем прежнюю страницу.")
         current.write_bytes(previous)
-        smoke(site, previous)
+        smoke(site, previous, "Восстановленная версия")
         raise SystemExit(f"{exc}. Откат выполнен.") from exc
     print("staging OK")
 
