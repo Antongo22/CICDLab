@@ -29,7 +29,10 @@ w.fetch=async (path,options)=>{
  case '/api/start':
   runs++
   result={id:'job',action:req.action,lesson:id,output:'ok: [localhost]',code:0}
-  if(req.action==='check')passed=[id]
+  if(req.action==='check'){
+   passed=[id]
+   result.output='▶ GitHub · push · main\n  test ← старт · run\n✓ test OK\n✓ Урок 01 зачтён\n\nДля сравнения · GitLab CI/CD\n▶ GitLab · push · main\n  test ← старт · run\n✓ test OK'
+  }
   break
  case '/api/outputs':result={};break
  default:throw Error(path)
@@ -49,6 +52,17 @@ try {
  $('check').click()
  await delay(15)
  assert.equal(runs,2)
+ assert.ok($('modal').open&&$('compare'))
+ assert.equal(d.querySelectorAll('.job-list span').length,2)
+ assert.equal(solutions.length,0)
+ $('compareYaml').click()
+ await delay(15)
+ assert.deepEqual(solutions.splice(0),['08'])
+ assert.equal($('pairedYaml').querySelector('code').textContent,files('solutions','08')['.gitlab-ci.yml'])
+ $('close').click()
+ $('compare').click()
+ assert.ok($('modal').open)
+ $('close').click()
  assert.equal($('count').textContent,'1 / 15')
  for(let i=0;i<15;i++){
   d.querySelectorAll('button.lesson')[i].click()
@@ -59,6 +73,11 @@ try {
   assert.equal(d.querySelectorAll('#fileTree [data-file]').length,editable.length*2+2)
   assert.equal(d.querySelectorAll('#fileTree [data-path]:not([aria-describedby])').length,0)
   const current=d.querySelector('#fileTabs .active').title
+  const example=i<7?'GitHub Actions':'GitLab CI/CD'
+  const platform=i===14?'GitHub + GitLab':example
+  assert.equal($('platform').textContent,platform)
+  d.querySelector(`[data-file="examples/mini/${String(i+1).padStart(2,'0')}.yml"]`).click()
+  assert.equal(d.querySelector('.file-platform').textContent,example)
   d.querySelector('[data-file="examples/intro/ci.py"]').click()
   assert.ok(!$('refBar').hidden&&$('reset').disabled)
   assert.equal(d.querySelector('.cm-content').getAttribute('contenteditable'),'false')
@@ -66,12 +85,16 @@ try {
   assert.equal(d.querySelector('#fileTabs .active').title,current)
   assert.ok($('refBar').hidden&&!$('reset').disabled)
   $('lessonSlides').click()
+  assert.equal($('docPlatform').textContent,platform)
   assert.equal(w.location.hash,'#show/'+String(i+1).padStart(2,'0')+'/1')
   $('docClose').click()
   assert.ok($('docExample')&&$('docMistake'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
+   const label=name.endsWith('.py')?'Python · обе платформы':name.startsWith('examples/')?example:
+    name.endsWith('site.yml')?'GitHub Actions':'GitLab CI/CD'
+   assert.equal(d.querySelector('.file-platform').textContent,label,name)
   }
   for(const [id,key] of [['docExample',4],['docTry',7],['docMistake',5],['docSyntax',3]]){
    $(id).click()
@@ -105,8 +128,9 @@ try {
   assert.equal(solutions[i],id)
   assert.ok($('modal').open&&$('demo'))
   const expected=files('solutions',id)
-  assert.deepEqual(Array.from(d.querySelectorAll('#modalBody h3'),h=>h.textContent),Object.keys(expected))
-  assert.deepEqual(Array.from(d.querySelectorAll('#modalBody pre code'),el=>el.textContent),Object.values(expected))
+  const names=i===14?['site.yml','.gitlab-ci.yml']:Object.keys(expected)
+  assert.deepEqual(Array.from(d.querySelectorAll('#modalBody h3'),h=>h.textContent.split(' · ').at(-1)),names)
+  assert.deepEqual(Array.from(d.querySelectorAll('#modalBody pre code'),el=>el.textContent),names.map(name=>expected[name]))
   $('close').click()
   assert.equal($('editor').textContent,editor)
   assert.equal($('count').textContent,'1 / 15')

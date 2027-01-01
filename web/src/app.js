@@ -1,3 +1,6 @@
+import {lessonPlatform,examplePlatform,filePlatform,workFiles} from './platform.js'
+import {comparison,comparisonBody} from './comparison.js'
+import {formatCode} from './format-code.js'
 import './style.css'
 import {setupEditorFiles} from './editor-files.js'
 import {setupEditorHelp} from './editor-help.js'
@@ -49,6 +52,7 @@ function modal(title,content){
 }
 function close(){$('modal').close()}
 function codebox(code){return `<pre><code>${esc(code)}</code></pre>`}
+function yamlBox(code){return `<pre class="yaml-box"><code>${formatCode(code,esc)}</code></pre>`}
 function enhance(el){
  el.querySelectorAll('pre').forEach(pre=>{
   const copy=document.createElement('button')
@@ -128,6 +132,11 @@ function stateFor(name){
   EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,'aria-describedby':ref?'refMode refDescription selectionTip':'selectionTip',spellcheck:'false'}),
   EditorView.updateListener.of(u=>{
    if(ref||!u.docChanged)return
+   if(lab.comparison){
+    delete lab.comparison
+    finalMessage=''
+    paintOutput()
+   }
    delete lab.observations
    lab.files[name]=u.state.doc.toString()
    updateSaved()
@@ -158,7 +167,7 @@ function switchFile(name){
   $('backToWork').onclick=()=>switchFile(lastWork)
   $('refDescription').textContent=describeTreePath(name,num(n))[1]+' «Запустить» использует work.'
  }
- $('type').textContent=name.endsWith('.py')?'Python':name.startsWith('examples/')?'YAML':name.endsWith('site.yml')?'GitHub Actions':'GitLab CI/CD'
+ $('type').textContent=name.endsWith('.py')?'Python':'YAML'
 }
 const dirty=()=>lab&&JSON.stringify(lab.files)!==lab.saved
 function updateSaved(){
@@ -188,7 +197,7 @@ function renderNav(){
  $('fill').style.width=progress.length/15*100+'%'
  html('course',course.map(([label],i)=>{
   const done=progress.includes(num(i+1))
-  const heading=i===0?'GitHub Actions':i===7?'GitLab CI/CD':i===14?'Итоговый проект':''
+  const heading=[0,7,14].includes(i)?lessonPlatform(i+1):''
   return (heading?`<h3>${heading}</h3>`:'')+`<button class="lesson ${n===i+1?'active':''} ${done?'done':''}" aria-current="${n===i+1?'step':'false'}">
     <i>${done?icon(Check,12):n===i+1?icon(Play,9):''}</i><span>${num(i+1)}</span>${label}</button>`
  }).join(''))
@@ -234,7 +243,7 @@ function renderReading(){
    else $('reading').scrollTop=0
   }
   const section=Array.from($('reading').querySelectorAll('h3')).find(h=>h.textContent==='Как повторить пример')
-  section.insertAdjacentHTML('afterend','<p><button id="tryExample" class="secondary">Запустить учебный пример</button></p>')
+  section.insertAdjacentHTML('afterend','<p><button id="tryExample" class="secondary">Запустить учебный пример · '+examplePlatform(n)+'</button></p>')
   click('tryExample',()=>start('example'))
  }
  else {
@@ -263,7 +272,7 @@ async function showAnswer(){
  try{
   const files=await api('solution',{lesson:num(n)})
   if(button!==$('answer')||loading||!$('docs').hidden||$('modal').open)return
-  const code=Object.entries(files).map(([name,value])=>`<h3>${esc(name)}</h3>${codebox(value)}`).join('')
+  const code=workFiles(files).map(name=>`<h3>${filePlatform(name)} · ${esc(name)}</h3>${yamlBox(files[name])}`).join('')
   const target='Пример выполнится в отдельной папке.'
   modal('Решение · '+course[n-1][0],`<p>Сравни пример со своим кодом. Для зачёта вернись в редактор и нажми «Проверить».</p>
    ${code}<p>${target} Твой код в редакторе сохранится.</p>
@@ -276,14 +285,16 @@ function present(){
  document.title=title+' · CICDLab'
  $('title').textContent=title
  $('num').textContent='Урок '+num(n)
+ $('platform').textContent=lessonPlatform(n)
  html('duration',icon(Clock3,14)+mins+' мин')
  $('crumbNum').textContent='Урок '+num(n)
  $('pager').textContent=`${n} из 15`
  $('previous').disabled=n===1
  html('next',(n===15?'К итогам':'Следующий урок')+icon(ArrowRight,16))
  renderNav();renderReading();file=null;states={};scrolls={}
- editorFiles.setFiles(num(n),Object.keys(lab.files),lab.references)
- switchFile(Object.keys(lab.files).sort().at(-1))
+ const names=workFiles(lab.files)
+ editorFiles.setFiles(num(n),names,lab.references)
+ switchFile(names[0])
  updateSaved()
  lastOutput='';finalMessage='';params={};refreshMenu();displayConsole(0);paintOutput()
 }
@@ -355,10 +366,33 @@ function displayConsole(mode){
 function paintOutput(){
  const colors=line=>/^(ok:|✓|.*SUCCESS)|Лаборатория запущена/.test(line)?'green':/failed|fatal:|ERROR|^✗/.test(line)&&!line.includes('failed=0')?'red':line.startsWith('changed:')?'yellow':/^(▶|    \$)/.test(line)?'sky':''
  html('output',lastOutput?lastOutput.split('\n').map(l=>`<span class="${colors(l)}">${esc(l)}</span>`).join('\n'):
- `<div class="prompt"><span>❯</span> ${busy?'Выполняется…':'Готов к запуску'} <b></b></div>`)
+ `<div class="prompt"><span>❯</span> ${busy?'Выполняется…':'Готов к запуску · '+lessonPlatform(n)} <b></b></div>`)
  html('result',finalMessage)
  if($('continue'))click('continue',nextLesson)
+ if($('compare'))click('compare',showComparison)
  if(!consoleMode)$('console').scrollTop=$('console').scrollHeight
+}
+function showComparison(){
+ const result=lab.comparison
+ modal('Урок '+num(n)+' зачтён · Сравнение запусков',comparisonBody(n,result,{esc,codebox}))
+ const button=$('compareYaml'),container=$('pairedYaml')
+ click('compareYaml',async()=>{
+  if(!container.childElementCount){
+   button.disabled=true
+   try{
+    const files=n===15?lab.files:await api('solution',{lesson:num(n+7)})
+    container.innerHTML=yamlBox(files['.gitlab-ci.yml'])
+    enhance(container)
+   }finally{button.disabled=false}
+  }
+  container.hidden=!container.hidden
+  button.textContent=(container.hidden?'Показать':'Скрыть')+' .gitlab-ci.yml'
+  button.setAttribute('aria-expanded',String(!container.hidden))
+  if(!container.hidden)button.scrollIntoView?.({block:'start'})
+ })
+ const complete=progress.length===15
+ if(complete)$('compareNext').textContent='К итогам →'
+ click('compareNext',()=>{close();return complete?showSubmission():nextLesson()})
 }
 function buttons(){
  html('run',busy?icon(Square,15)+'Остановить':icon(Play,16)+'Запустить')
@@ -380,6 +414,7 @@ async function start(action,existing=null){
  if(busy||loading||!lab)return
  selectionHelp.dismiss(editor)
  if(action==='run')delete lab.observations
+ delete lab.comparison
  busy=true;buttons()
  displayConsole(0)
  lastOutput='';finalMessage='';paintOutput()
@@ -397,11 +432,15 @@ async function start(action,existing=null){
   }while(true)
   const success=job.code===0
   if(action==='run'&&success&&!existing)lab.observations=observeRun(job.output)
-  finalMessage=`<div class="finish ${success?'green':'red'}">${icon(success?CircleCheck:CircleAlert,16)}${success?(action==='check'?'Урок пройден':labels[action]+' • готово'):(job.code<0?'Остановлено':'Проверь вывод выше')}${success&&action==='check'?'<button id="continue">Дальше →</button>':''}</div>`
+  const passed=success&&action==='check'
+  if(passed)lab.comparison=comparison(n,job.output)
+  const compare=lab.comparison?'<button id="compare">Сравнить с GitLab</button>':''
+  finalMessage=`<div class="finish ${success?'green':'red'}">${icon(success?CircleCheck:CircleAlert,16)}${success?(action==='check'?'Урок пройден':labels[action]+' • готово'):(job.code<0?'Остановлено':'Проверь вывод выше')}${compare}${passed?'<button id="continue">Дальше →</button>':''}</div>`
   await sync()
   lab.outputs=await api('outputs',{lesson:num(n)})
   if(consoleMode)displayConsole(consoleMode)
-  if(success&&action==='check'&&progress.length===15)handinDialog()
+  if(lab.comparison)showComparison()
+  else if(passed&&progress.length===15)handinDialog()
  }catch(err){
   lastOutput+='\n✗ '+err.message
   report(err)

@@ -32,12 +32,33 @@ class TestCourse(unittest.TestCase):
     def test_all(self):
         for n in IDS:
             with self.subTest(n=n):
-                self.assertIn("✗", self.cli("check", n, fail=True))
-                self.cli("plan", n)
+                failed = self.cli("check", n, fail=True)
+                self.assertIn("✗", failed)
+                if n <= "07" or n == "15":
+                    self.assertNotIn("▶ GitLab", failed)
+                plan = self.cli("plan", n)
+                self.assertEqual("GitHub Actions\nФайл · site.yml" in plan, n <= "07" or n == "15")
+                self.assertEqual("GitLab CI/CD\nФайл · .gitlab-ci.yml" in plan, n >= "08")
                 self.cli("demo", n)
                 self.assertFalse((self.root/f".state/checks/{n}.json").exists())
                 shutil.copytree(self.root/"solutions"/n, self.root/"work"/n, dirs_exist_ok=True)
-                self.assertIn("зачтён", self.cli("check", n))
+                output = self.cli("check", n)
+                self.assertIn("зачтён", output)
+                if n <= "07":
+                    pair = f"{int(n) + 7:02}"
+                    self.assertLess(output.index("зачтён"), output.index("▶ GitLab"))
+                    self.assertNotIn("недоступно", output)
+                    self.assertFalse((self.root/f".state/checks/{pair}.json").exists())
+                    self.assertEqual((self.root/f"work/{pair}/.gitlab-ci.yml").read_bytes(),
+                                     (self.root/f"starters/{pair}/.gitlab-ci.yml").read_bytes())
+                if n <= "07" or n == "15":
+                    github, gitlab = output.split("▶ GitLab")
+                    self.assertIn("▶ GitHub", github)
+                    def jobs(text):
+                        return [line.split(" ← ")[0] for line in text.splitlines() if " ← " in line]
+                    self.assertTrue(jobs(github))
+                    self.assertEqual(jobs(github), jobs(gitlab))
+                    self.assertIn("✓ ", gitlab)
         self.assertIn("15/15", self.cli())
         with (self.root/"work/15/site.yml").open("a") as f:
             f.write("# changed\n")
@@ -47,6 +68,8 @@ class TestCourse(unittest.TestCase):
         for n in IDS:
             with self.subTest(n=n):
                 output = self.cli("example", n)
+                platform = "GitHub Actions" if n <= "07" else "GitLab CI/CD"
+                self.assertTrue(output.startswith(f"Пример · {platform} · examples/mini/{n}.yml"))
                 lesson = (self.root / "lessons" / f"{n}.md").read_text()
                 excerpt = lesson.split("**Строки журнала**\n\n```text\n")[1].split("\n```")[0]
                 log = iter(line.strip() for line in output.splitlines())

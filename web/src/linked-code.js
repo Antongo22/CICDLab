@@ -1,3 +1,4 @@
+import {examplePlatform} from './platform.js'
 import samples from './samples.json' with {type:'json'}
 import {syntax} from './syntax.js'
 import {Check,Copy} from 'lucide'
@@ -29,7 +30,7 @@ const local={
 }
 export function linkedCode(n,index){
  const part=syntax[n-1][index],full=targets[n-1][index]
- const title=full?'examples/mini/'+String(n).padStart(2,'0')+'.yml':part.where
+ const title=full?examplePlatform(n)+' · examples/mini/'+String(n).padStart(2,'0')+'.yml':part.where
  const text=full?samples.lessons[n-1].yaml:part.code
  const lines=(full||local[part.tab]||[1,1,1,1]).map(item=>[item].flat())
  return {text,title,lines}

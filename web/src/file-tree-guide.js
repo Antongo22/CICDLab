@@ -1,7 +1,8 @@
+import {examplePlatform,workFiles} from './platform.js'
 import samples from './samples.json' with {type:'json'}
 
 export function references(id,original){
- const files=Object.fromEntries(Object.entries(original).map(([name,text])=>['starters/'+id+'/'+name,{text}]))
+ const files=Object.fromEntries(workFiles(original).map(name=>['starters/'+id+'/'+name,{text:original[name]}]))
  files['examples/mini/'+id+'.yml']={text:samples.lessons[Number(id)-1].yaml}
  files['examples/intro/ci.py']={text:samples.program}
  return files
@@ -18,7 +19,7 @@ export function describeTreePath(path,id){
   'examples/mini':['Учебные сценарии','По одному файлу с полным примером для каждой темы.'],
   'examples/intro':['Программа проекта','Исполнитель копирует отсюда ci.py в отдельную папку задания.'],
   'examples/intro/ci.py':['Генератор страницы','Это программа Python. Последнее слово команды выбирает режим. build создаёт страницу в dist, verify проверяет её, release устанавливает и запрашивает по HTTP.','python ci.py build'],
-  ['examples/mini/'+id+'.yml']:['Пример из теории','Запускается кнопкой «Запустить учебный пример». У него свои входные данные. Просмотр и запуск не дают зачёта.','./lab example '+Number(id)]
+  ['examples/mini/'+id+'.yml']:['Пример из теории · '+examplePlatform(id),'Запускается кнопкой «Запустить учебный пример». У него свои входные данные. Просмотр и запуск не дают зачёта.','./lab example '+Number(id)]
  }
  if(dirs[path])return dirs[path]
  if(path.startsWith('starters/'))return ['Заготовка для '+(git?'GitHub':'GitLab'),'Здесь виден начальный текст. Чтобы продолжить решение, вернись к файлу в work.']

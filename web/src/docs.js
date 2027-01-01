@@ -1,3 +1,5 @@
+import {formatCode as highlightCode} from './format-code.js'
+import {lessonPlatform} from './platform.js'
 import './docs.css'
 import {linkTable} from './linked-code.js'
 import {setupLessonView} from './lesson-view.js'
@@ -32,6 +34,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     ${compact('docMenu',PanelLeft,'Содержание')}
     <div class="d-brand"><img src="/mark.svg" width="30" height="30" alt="">CI/CD<span>Lab</span></div>
     <div class="d-breadcrumb">Документация</div>
+    <span class="platform-label" id="docPlatform"></span>
     <div class="d-actions">
      ${button('docClass',Clock3,'Лекция на пару','secondary')}
      ${button('docPresent',Presentation,'Начать показ','primary')}
@@ -68,7 +71,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   </div>
   <dialog id="syntaxDialog" aria-labelledby="syntaxTitle">
    <div class="modalHead"><h2 id="syntaxTitle">Разбор синтаксиса</h2>
-    <select id="syntaxLesson" aria-label="Тема разбора">${course.map(([title],i)=>`<option value="${i+1}">${num(i+1)} · ${esc(title)}</option>`).join('')}</select>
+    <select id="syntaxLesson" aria-label="Тема разбора">${course.map(([title],i)=>`<option value="${i+1}">${num(i+1)} · ${lessonPlatform(i+1)} · ${esc(title)}</option>`).join('')}</select>
     <button class="secondary" id="syntaxOutput">Запуск и вывод</button>
     ${compact('syntaxClose',X,'Закрыть разбор')}
    </div>
@@ -123,14 +126,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  $('termSearch').oninput=showTerms
  $('termClose').onclick=()=>$('docDictionary').close()
 
- function formatCode(text){
-  return text.split('\n').map(line=>{
-   if(line.trim().startsWith('#'))return '<i>'+esc(line)+'</i>'
-   const key=line.match(/^(\s*(?:- )?[\w.-]+:)(.*)$/)
-   const part=(key?key[2]:line).split(/(\$\{\{.*?\}\}|\$\{PY\}|\$CI_[A-Z_]+|github\.(?:ref|event_name)|==|&&|@v\d+)/g).map((token,i)=>i%2?`<em>${esc(token)}</em>`:esc(token)).join('')
-   return (key?'<b>'+esc(key[1])+'</b>':'')+part
-  }).join('\n')
- }
+ function formatCode(text){return highlightCode(text,esc)}
  function fragments(n){
   return `<div class="v-choices syntax-parts"><button class="part-prev" aria-label="Предыдущий фрагмент">↑</button><span class="part-count"></span><button class="part-next" aria-label="Следующий фрагмент">↓</button></div><div class="v-choices syntax-parts part-list"  role="group" aria-label="Фрагмент">${syntax[n-1].map(({tab},i)=>
    `<button data-part="${i}" aria-pressed="false">${esc(tab)}</button>`).join('')}</div>`
@@ -225,6 +221,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
    el.setAttribute('aria-current',active?'page':'false')
   }
   const group=full.filter(p=>p.id===item.id)
+  $('docPlatform').textContent=/^\d+$/.test(item.id)?lessonPlatform(item.lesson):
+   item.id==='project'&&item.key>=3?lessonPlatform(1):''
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
    `<span>${/^\d+$/.test(item.id)?'Урок '+item.id:'Тема'}</span> ${esc(chapter().title)}`
   $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${item.interval}</span>

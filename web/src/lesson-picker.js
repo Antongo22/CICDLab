@@ -1,16 +1,17 @@
+import {lessonPlatform} from './platform.js'
 import {syntax} from './syntax.js'
 import {ArrowRight,Search,X} from 'lucide'
 
 // Use the same numbers as the exercise list, independent of the order of theory topics.
 const terms={
- '01':'GitHub, jobs, runs-on, checkout, run, steps',
+ '01':'jobs, runs-on, checkout, run, steps',
  '02':'on, push, branches, pull_request',
  '03':'needs, зависимости, граф',
  '04':'strategy, matrix.py, setup-python',
  '05':'env, ROOM, verify, SHA-256',
  '06':'артефакты, upload-artifact, download-artifact',
  '07':'if, github.ref, workflow_dispatch',
- '08':'GitLab, default, image, script',
+ '08':'default, image, script',
  '09':'workflow, rules, CI_PIPELINE_SOURCE',
  '10':'stages, stage, порядок',
  '11':'parallel, matrix, образ, PY',
@@ -31,7 +32,7 @@ export function setupLessonPicker({root,icon,esc,course,num,choose}){
   <label>${icon(Search,18)}<input type="search" aria-label="Найти урок" placeholder="Номер, название или термин" autocomplete="off" autofocus></label>
   <div class="picker-list">${course.map(([title],index)=>{
    const id=num(index+1)
-   return `<button data-open-lesson="${id}"><span>Урок ${id}</span><b>${esc(title)}</b>
+   return `<button data-open-lesson="${id}"><span>Урок ${id}<strong>${lessonPlatform(id)}</strong></span><b>${esc(title)}</b>
     <small>${esc(terms[id])}</small>${icon(ArrowRight,16)}</button>`
   }).join('')}</div>
   <p role="status" hidden>Ничего не найдено. Попробуй номер урока или другое слово.</p>`
@@ -51,6 +52,11 @@ export function setupLessonPicker({root,icon,esc,course,num,choose}){
   const words=query.split(/\s+/)
   for(const row of rows){
    const text=normalize(row.textContent+' '+row.dataset.terms)
+   const platform=normalize(row.querySelector('strong').textContent)
+   if(query==='github'||query==='gitlab'){
+    row.hidden=!platform.includes(query)
+    continue
+   }
    row.hidden=/^\d+$/.test(query)?+row.dataset.openLesson!==+query:!words.every(word=>text.includes(word))
   }
   dialog.querySelector('p').hidden=rows.some(row=>!row.hidden)

@@ -36,7 +36,8 @@
  padding:7px 14px;white-space:normal;overflow-wrap:anywhere;background:#161f30;border-bottom:1px solid var(--rim);outline-offset:-2px
 }
 #filePath svg{color:#6981a5}
-#filePath span:last-child{color:#e2ebfb}
+#filePath .file-platform{margin-left:auto;font:600 12px Inter,sans-serif;color:#b8d2ff;white-space:nowrap}
+#filePath span:last-of-type{color:#e2ebfb}
 #filePath:hover{background:#20314a;color:#c5d8ff}
 .tree-help{
  position:fixed;z-index:13;width:368px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;

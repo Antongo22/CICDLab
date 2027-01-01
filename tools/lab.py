@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import sys
 
-from checks import compare, sample, default_event
+from checks import compare, sample, default_event, platform_label, run_example
 from pipeline import Event, Pipeline, expect
 from progress import IDS, passed, snapshot, record
 
@@ -30,7 +30,9 @@ def main():
     if not args.action:
         done = passed()
         for n in IDS:
-            print("✓" if n in done else "·", Path(f"lessons/{n}.md").read_text().splitlines()[0][2:])
+            title = Path(f"lessons/{n}.md").read_text().splitlines()[0][2:]
+            platform = "GitHub + GitLab" if n == "15" else platform_label(int(n) <= 7)
+            print("✓" if n in done else "·", title, "·", platform)
         print(f"{len(done)}/15 · ./lab web")
         return
     if args.action == "doctor":
@@ -49,10 +51,7 @@ def main():
     params = dict(item.split("=", 1) for item in args.e)
     expect(len(params) == len(args.e), "Укажи каждый параметр только один раз.")
     if args.action == "example":
-        example = Path(f"examples/mini/{n}.yml")
-        print(f"Пример · {example} · папка с исходным ci.py", flush=True)
-        event = Event("manual" if n == "07" else "push", "release", approve=True)
-        Pipeline(example.read_bytes(), args.lesson <= 7).execute(event)
+        run_example(args.lesson)
         return
     files = snapshot(n)
     demo = args.action == "demo"
@@ -62,10 +61,12 @@ def main():
         expect(output.resolve() == output.absolute(), "Проверь каталог sandbox.")
         shutil.rmtree(output)
     print("Локальная модель CI · команды проекта выполняет Python", sys.version.split()[0])
-    for path, content in files.items():
+    if n == "15":
+        print("GitHub Actions → GitLab CI/CD · до первой ошибки")
+    for path, content in sorted(files.items(), key=lambda item: Path(item[0]).name != "site.yml"):
         name = Path(path).name
         gh = name == "site.yml"
-        print(f"\nФайл · {name}", flush=True)
+        print(f"\n{platform_label(gh)}\nФайл · {name}", flush=True)
         pipe = sample(n, name) if demo else Pipeline(content, gh)
         if check:
             compare(pipe, sample(n, name))
@@ -75,7 +76,15 @@ def main():
     if check:
         expect(files == snapshot(n), "Код изменился во время проверки.")
         record(n, files)
-        print(f"✓ Урок {n} зачтён")
+        print(f"✓ Урок {n} зачтён", flush=True)
+        if args.lesson <= 7:
+            # Show the paired reference only after a pass. Never run or mark the learner's GitLab work.
+            pair = f"{args.lesson + 7:02}"
+            print(f"\nДля сравнения · GitLab CI/CD · эталон урока {pair} · .gitlab-ci.yml", flush=True)
+            try:
+                sample(pair, ".gitlab-ci.yml").execute(default_event(pair, False))
+            except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                print(f"✗ Сравнение недоступно · {exc}. Зачёт GitHub сохранён.")
 
 
 if __name__ == "__main__":

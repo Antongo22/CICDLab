@@ -1,3 +1,4 @@
+import {examplePlatform,lessonPlatform} from './platform.js'
 import MarkdownIt from 'markdown-it'
 import {Copy, X} from 'lucide'
 import {copyText} from './linked-code.js'
@@ -47,6 +48,8 @@ export function setupLessonView({root,icon,esc,formatCode}){
   picker.onchange()
  }
  function paint(mode){
+  const platform=mode==='bash'?'Bash':mode==='theory'?lessonPlatform(n):examplePlatform(n)
+  $('#viewHeading').textContent='Урок '+String(n).padStart(2,'0')+' · '+platform
   dialog.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',mode===b.dataset.view))
   if(mode==='theory')return theory()
   const data=samples.lessons[n-1]
@@ -77,7 +80,7 @@ export function setupLessonView({root,icon,esc,formatCode}){
  }
  function open(lesson,mode){
   n=lesson
-  dialog.innerHTML=`<div class="modalHead"><h2 id="viewHeading">Урок ${String(n).padStart(2,'0')}</h2>
+  dialog.innerHTML=`<div class="modalHead"><h2 id="viewHeading"></h2>
    <div class="v-choices">${[['files','Файлы'],['bash','Bash'],['output','Запуск и вывод'],['theory','Теория']].map(([key,title])=>`<button data-view="${key}">${title}</button>`).join('')}</div>
    <button id="closeView" class="d-compact" aria-label="Закрыть">${icon(X,18)}</button></div>
    <div class="view-body"></div>`

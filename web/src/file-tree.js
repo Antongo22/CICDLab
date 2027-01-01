@@ -1,3 +1,4 @@
+import {filePlatform} from './platform.js'
 import {ChevronRight,ChevronsDownUp,ChevronsUpDown,FileCode2,FileCog,FileText,Folder,FolderOpen,FolderTree,LockKeyhole} from 'lucide'
 import {setupTreeHelp} from './file-tree-help.js'
 import './file-tree.css'
@@ -169,9 +170,11 @@ export function setupFileTree({icon,esc,select}){
   const button=current()
   button.setAttribute('aria-current','true')
   const fullName=button.dataset.path
-  path.title='Показать в дереве файлов · '+fullName
+  const platform=filePlatform(fullName)
+  path.title='Показать в дереве файлов · '+fullName+' · '+platform
   path.setAttribute('aria-label',path.title)
-  path.innerHTML=fullName.split('/').map(part=>'<span>'+esc(part)+'</span>').join(icon(ChevronRight,13))
+  path.innerHTML=fullName.split('/').map(part=>'<span>'+esc(part)+'</span>').join(icon(ChevronRight,13))+
+   '<b class="file-platform">'+esc(platform)+'</b>'
   reveal()
  }
  return {setFiles,activate,dismiss}

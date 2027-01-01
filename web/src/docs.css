@@ -197,6 +197,10 @@ body.docs-open{overflow:hidden}
 #docPicker .picker-list button{display:grid;width:100%;grid-template-columns:auto 1fr auto auto;text-align:left;white-space:normal;padding:12px;gap:8px 14px}
 .picker-list span,.picker-list small{font:500 12px/1.45 var(--mono);color:var(--muted)}
 .picker-list small{color:var(--ink)}
+.picker-list strong{display:block;font:600 12px/1.5 Inter,sans-serif;color:var(--blue)}
+@media(max-width:1100px){.d-head:has(#docPlatform:not(:empty)) .d-breadcrumb{display:none}}
+@media(max-width:720px){.d-head:has(#docPlatform:not(:empty)) .d-brand{display:none}}
+@media(max-width:420px){#docPlatform{font-size:11px;padding:3px 4px}}
 .picker-list b{font-weight:600}
 .picker-list svg{color:var(--blue)}
 .picker-list [aria-current=page]{background:var(--light);color:var(--blue)}

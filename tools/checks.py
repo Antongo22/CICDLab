@@ -5,6 +5,18 @@ import re
 from pipeline import Event, Pipeline, commands, expect, versions, rule, triggered
 
 
+def platform_label(github):
+    return "GitHub Actions" if github else "GitLab CI/CD"
+
+
+def run_example(n, target=None):
+    example = Path(f"examples/mini/{n:02}.yml")
+    github = n <= 7
+    print(f"Пример · {platform_label(github)} · {example} · папка с исходным ci.py", flush=True)
+    event = Event("manual" if n == 7 else "push", "release", approve=True)
+    Pipeline(example.read_bytes(), github).execute(event, target)
+
+
 def sample(n, path):
     return Pipeline(Path("solutions", n, path).read_bytes(), path == "site.yml")
 

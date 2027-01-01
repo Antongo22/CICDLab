@@ -6,18 +6,11 @@ import subprocess
 import sys
 import tempfile
 
-from pipeline import Event, Pipeline
+from checks import run_example
 
 
 def normalize(text):
     return re.sub(r'(Ran \d+ tests? in )[\d.]+s', r'\1<t>s', text)
-
-
-def capture(n, target):
-    code = Path(f"examples/mini/{n:02}.yml").read_bytes()
-    print(f"Пример · examples/mini/{n:02}.yml · папка с исходным ci.py", flush=True)
-    event = Event("manual" if n == 7 else "push", "release", approve=True)
-    Pipeline(code, n <= 7).execute(event, target)
 
 
 def record(n):
@@ -33,7 +26,7 @@ def record(n):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3:
-        capture(int(sys.argv[1]), Path(sys.argv[2]))
+        run_example(int(sys.argv[1]), Path(sys.argv[2]))
     else:
         samples = dict(program=Path("examples/intro/ci.py").read_text(),
                        lessons=[record(n) for n in range(1, 16)])

@@ -1,3 +1,4 @@
+import {filePlatform,examplePlatform} from './src/platform.js'
 // Regenerate the standalone lessons from the same material used by the slides.
 // Reads only public templates. Never consult work/ or saved progress.
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -124,7 +125,7 @@ for(const [i,p] of practice.entries()){
  const names=n===15?['site.yml','.gitlab-ci.yml']:[n<8?'site.yml':'.gitlab-ci.yml']
  const startup=names.map(name=>{
   const original=read('../starters/'+id+'/'+name)
-  return lines('#### '+name,original.split('\n').map((line,i)=>`- ${i+1}. ${fmt(line.trim())} — ${annotate(line)}`).join('\n'))
+  return lines('#### '+filePlatform(name)+' · '+name,original.split('\n').map((line,i)=>`- ${i+1}. ${fmt(line.trim())} — ${annotate(line)}`).join('\n'))
  }).join('\n\n')
  const file=`../examples/mini/${id}.yml`
  publish(file,example(n,t)+'\n')
@@ -162,11 +163,11 @@ for(const [i,p] of practice.entries()){
  '### Пример по строкам',intro15||'Фрагмент показывает изучаемую часть. Полный пример запускается отдельно от редактора.',
  block(n===15?'bash':'yaml',t.code),t.lines.map((s,k)=>`${k+1}. ${s}`).join('\n'),t.detail,
  '### Порядок выполнения',t.trace.map(v=>'- '+v.replace('|',' — ')).join('\n'),t.extra,
- '### Как повторить пример',`Во втором терминале в папке CICDLab выполни ${fmt('./lab example '+n)}. Здесь ./ означает текущую папку, lab — программу курса, example — отдельный опыт, число — номер урока. ${n===15?'Эта команда показывает только успешный выпуск для 412. Опыт с отказом выше выполняй вручную в отдельной папке.':'Пример использует готовый файл '+fmt('examples/mini/'+id+'.yml')+' и не меняет редактор.'}`,
+ '### Как повторить пример',`Учебный пример для **${examplePlatform(n)}**. Во втором терминале в папке CICDLab выполни ${fmt('./lab example '+n)}. Здесь ./ означает текущую папку, lab — программу курса, example — отдельный опыт, число — номер урока. ${n===15?'Эта команда показывает только успешный выпуск для 412. Опыт с отказом выше выполняй вручную в отдельной папке.':'Пример использует готовый файл '+fmt('examples/mini/'+id+'.yml')+' и не меняет редактор.'}`,
  observed[i]+' Временные файлы примера удаляются, «Файлы» остаются от последнего запуска задания.',
  '### '+t.error[0],'До исправления',block(n===15?'bash':'yaml',t.error[1]),'После исправления',block(n===15?'bash':'yaml',t.error[2]),t.error[3],
  '### Проверь себя',t.question,'**Ответ.** '+t.answer,trial[i],
  '### Карта заготовки','Номера относятся к исходному файлу до редактирования. Вложенность видна в редакторе.',startup)
- const path=names.map(name=>`[${name}](../work/${id}/${name})`).join(' · ')
- publish('../lessons/'+id+'.md',lines('# '+id+'. '+p.title,p.goal,`${p.minutes} мин · ${path} · [Пример](${file})`,theory,prep,'## Подсказка',p.hint)+'\n')
+ const path=names.map(name=>`**${filePlatform(name)}** · [${name}](../work/${id}/${name})`).join(' · ')
+ publish('../lessons/'+id+'.md',lines('# '+id+'. '+p.title,p.goal,`${p.minutes} мин · ${path} · [Пример для ${examplePlatform(n)}](${file})`,theory,prep,'## Подсказка',p.hint)+'\n')
 }
