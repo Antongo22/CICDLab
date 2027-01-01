@@ -1,0 +1,42 @@
+#reading:has(#guideNav){padding-top:0}
+#guideNav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 0;border-bottom:1px solid var(--line)}
+#guideNav button{font-size:clamp(11px,3cqw,14px);border-radius:7px;min-height:32px;color:var(--ink)}
+#guideNav button[aria-current=location]{background:var(--light);color:var(--blue)}
+#guideNav button:hover,.guide-buttons button:hover,.guide-cases button:hover,.guide-quiz button:hover{background:var(--hover);color:var(--blue)}
+.guide-section{padding:18px 0 22px}
+.guide-section+.guide-section{border-top:1px solid var(--line)}
+.guide-section>h2:first-child{margin-top:0}
+.guide-section small{display:block;color:var(--ink);font:500 12px/1.6 var(--mono)}
+.guide-list{margin:0 0 16px}
+.guide-list>div{border-top:1px solid var(--line);padding:11px 0}
+.guide-list dt{font-weight:620;line-height:1.55}
+.guide-list dd{margin:5px 0 0;line-height:1.48}
+.guide-list dt code{font-weight:600;white-space:pre-wrap;box-decoration-break:clone}
+.guide-section .yaml-box{margin-top:5px}
+.guide-section .yaml-box .copy{color:#c3d6f1}
+.guide-transfer,.guide-quiz{border-radius:10px;background:var(--hover);padding:14px 15px;margin-bottom:15px}
+.guide-transfer{border-left:3px solid var(--blue)}
+.guide-quiz button{margin-top:9px;background:var(--paper);border:1px solid var(--border);width:100%;text-align:left;justify-content:flex-start;padding:9px 11px;font-size:.95em}
+.guide-quiz button,.guide-buttons button,.guide-cases button{border-radius:7px;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.guide-quiz button[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:var(--light)}
+#guessResult:not(:empty){margin-top:10px}
+.guide-buttons,.guide-cases>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.94em;margin-bottom:12px}
+.guide-buttons button,.guide-cases button{color:var(--blue);padding:7px 10px;background:var(--light)}
+.guide-cases button{font:500 12px/1.6 var(--mono);text-align:left;max-width:100%}
+.guide-cases>div{align-items:flex-start;border-top:1px solid var(--border);padding-top:10px}
+.guide-cases span{flex:1 1 130px}
+@container(max-width:350px){#guideNav{margin-inline:-12px}#guideNav button{font-size:10px}}
+
+.guide-section:has(.guide-commands) p{margin-bottom:10px;line-height:1.48}
+.guide-section:has(.guide-commands) h2{margin:14px 0 9px}
+.guide-section .guide-commands{margin:0 0 10px;line-height:1.35}
+.reading .guide-commands th,.reading .guide-commands td{padding:6px 8px}
+.reading .guide-commands th{width:44%;white-space:nowrap;font-weight:600;background:var(--hover)}
+.reading .guide-commands code{background:transparent;padding:0;font-size:12px}
+.guide-section details{margin-bottom:10px}
+.guide-section summary{cursor:pointer;color:var(--blue);font-size:.92em;font-weight:560}
+@container(max-width:390px){
+ .guide-commands th,.guide-commands td{padding:6px}
+ .reading .guide-commands code{font-size:11px}
+}
+@container(max-width:340px){.reading .guide-commands th{white-space:normal}}

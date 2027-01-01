@@ -2,6 +2,8 @@ import {filePlatform,examplePlatform} from './src/platform.js'
 // Regenerate the standalone lessons from the same material used by the slides.
 // Reads only public templates. Never consult work/ or saved progress.
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {preparation,excerpts,scenarioKeys} from './src/preparation.js'
+import {explanation} from './src/explanation.js'
 import {practice} from './src/course.js'
 import {syntax} from './src/syntax.js'
 import {topics} from './src/topics.js'
@@ -14,7 +16,7 @@ const tick=String.fromCharCode(96)
 const fmt=value=>tick+value+tick
 const block=(type,text)=>tick.repeat(3)+type+'\n'+text+'\n'+tick.repeat(3)
 const read=path=>readFileSync(path,'utf8').trimEnd()
-const lines=(...rows)=>rows.join('\n\n')
+const lines=(...rows)=>rows.filter(Boolean).join('\n\n')
 const indent=(text,n)=>text.split('\n').map(l=>' '.repeat(n)+l).join('\n')
 const gh='name: Status\non: push\npermissions:\n  contents: read\njobs:\n'
 const gl='default:\n  image: python:3.13-slim\n'
@@ -128,11 +130,32 @@ for(const [i,p] of practice.entries()){
   return lines('#### '+filePlatform(name)+' · '+name,original.split('\n').map((line,i)=>`- ${i+1}. ${fmt(line.trim())} — ${annotate(line)}`).join('\n'))
  }).join('\n\n')
  const file=`../examples/mini/${id}.yml`
- publish(file,example(n,t)+'\n')
+ const source=example(n,t)
+ publish(file,source+'\n')
+ const g=preparation[i]
+ const entries=rows=>'| Запись | Что означает |\n|---|---|\n'+rows.map(([key,meaning])=>'| '+fmt(key)+' | '+meaning+' |').join('\n')
+ const demo=excerpts(g,source).map(({start,end,text})=>lines(
+  (end===start?'Строка '+start:'Строки '+start+'–'+end)+' учебного файла',block('yaml',text))).join('\n\n')
+ const preparationText=lines(
+  '## Перед практикой',g.why,
+  '### '+(n===1||n===8?'Что умеет ci.py':'Инструменты урока'),entries(g.tools),g.details&&lines('### Что делает каждая команда',entries(g.details)),g.note,
+  '### Как читать запись',g.grammar,entries(g.parts),
+  '### Рабочий пример · '+examplePlatform(n),g.example,demo,
+  '**Предскажи результат.** '+g.question,g.options.map((option,k)=>(k+1)+'. '+option).join('\n'),
+  'В корне курса выполни '+fmt('./lab example '+n)+'. Эта команда запускает отдельный файл '+fmt('examples/mini/'+id+'.yml')+' и не меняет задание.',
+  '**Ответ на вопрос.** '+g.options[g.correct]+'. '+g.reason,'В журнале найди '+fmt(g.evidence)+'.')
+ const scenarios=g.cases?lines('### Сценарии для проверки',
+  entries(scenarioKeys(g)),
+  'Символ = связывает параметр со значением. Это настройки тренажёра, в YAML их вставлять не нужно. В терминале перед каждой парой укажи -e.',
+  'Каждый опыт начинай с чистого поля в «… → Параметры запуска». Введи по одной паре имя=значение на строку, нажми «Применить», затем «Запустить». В терминале вместо этого используй одну из команд ниже. Сбрось параметры перед обычным запуском.',
+  g.cases.map(([params,result])=>'- '+fmt('./lab run '+n+(params?' -e '+params.split(' ').join(' -e '):''))+' — '+result).join('\n')):''
+ const solution=lines('## Решение с объяснением',
+  'Сначала проверь свой вариант. Кнопка «Решение» в редакторе покажет различия по строкам. Для отдельного запуска эталона используй '+fmt('./lab demo '+n)+'.',
+  ...names.map(name=>'['+filePlatform(name)+' · '+name+'](../solutions/'+id+'/'+name+') — '+explanation(n,name)))
  const intro=`Работай в ${names.map(fmt).join(' и ')}. Исходная программа ci.py уже подготовлена. Меняй только YAML. Параметры вводятся через «… → Параметры запуска», по одному на строку. Очищенное поле возвращает исходные условия.`
- const prep=lines('## Что подготовлено',p.start,intro,
+ const prep=lines('## Что подготовлено',p.start,intro,g.transfer,
   '## Задание',p.steps.map((s,k)=>`${k+1}. ${s}`).join('\n'),
-  '## Ожидаемый результат',block('text',p.result),p.files,
+  '## Ожидаемый результат',block('text',p.result),p.files,scenarios,
   '### Ошибка и повторный запуск',p.failure,p.check,
   'Каждый запуск создаёт чистые папки. План только показывает зависимости. После «Запустить» читай журнал и раздел work во вкладке «Файлы». Демонстрация помечена demo. Проверка не обновляет эту вкладку и работает со своими входными данными.',
   'Сохрани имена заданий, версии действий и остальные поля, которые задание не просит менять. Проверка сравнивает действия, события, связи и параметры, затем запускает стандартный сценарий.')
@@ -169,5 +192,5 @@ for(const [i,p] of practice.entries()){
  '### Проверь себя',t.question,'**Ответ.** '+t.answer,trial[i],
  '### Карта заготовки','Номера относятся к исходному файлу до редактирования. Вложенность видна в редакторе.',startup)
  const path=names.map(name=>`**${filePlatform(name)}** · [${name}](../work/${id}/${name})`).join(' · ')
- publish('../lessons/'+id+'.md',lines('# '+id+'. '+p.title,p.goal,`${p.minutes} мин · ${path} · [Пример для ${examplePlatform(n)}](${file})`,theory,prep,'## Подсказка',p.hint)+'\n')
+ publish('../lessons/'+id+'.md',lines('# '+id+'. '+p.title,p.goal,`${p.minutes} мин · ${path} · [Пример для ${examplePlatform(n)}](${file})`,preparationText,prep,theory,'## Подсказка',p.hint,g.hint,solution)+'\n')
 }

@@ -36,7 +36,7 @@ export function setupLessonView({root,icon,esc,formatCode}){
  function theory(){
   const id=String(n).padStart(2,'0')
   const raw=require('../../lessons/'+id+'.md')
-  const chapters=raw.split('## Теория')[1].split('## Что подготовлено')[0].trim().split(/^### /m).filter(Boolean)
+  const chapters=raw.split('## Теория')[1].split('## Подсказка')[0].trim().split(/^### /m).filter(Boolean)
   const labels=chapters.map(s=>s.split('\n')[0])
   $('.view-body').innerHTML=`<select aria-label="Раздел теории">${labels.map((v,i)=>`<option value="${i}">${esc(v)}</option>`).join('')}</select><div class="reading"></div>`
   const picker=$('select')

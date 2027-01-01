@@ -1,3 +1,4 @@
+import {workshop,bindWorkshop} from './workshop.js'
 import {solutionView} from './solution.js'
 import {lessonPlatform,examplePlatform,workFiles} from './platform.js'
 import {comparison,comparisonBody} from './comparison.js'
@@ -19,7 +20,7 @@ import {highlightSelectionMatches,searchKeymap} from '@codemirror/search'
 import {yaml} from '@codemirror/lang-yaml'
 import {syntaxHighlighting,HighlightStyle,indentUnit,bracketMatching} from '@codemirror/language'
 import {tags} from '@lezer/highlight'
-import {PanelLeft,ChevronRight,BookOpen,Moon,Sun,Laptop,Check,Clock3,ListChecks,Lightbulb,ChevronLeft,ArrowRight,FileCode2,RotateCcw,Maximize2,Minimize2,Play,CircleCheck,Ellipsis,SquareTerminal,FolderOpen,Trash2,ChevronDown,ChevronUp,X,Copy,Settings2,BookOpenText,Square,LoaderCircle,CloudCheck,Cloud,Code2,CircleAlert,Info,Monitor,CheckCheck} from 'lucide'
+import {PanelLeft,ChevronRight,BookOpen,Moon,Sun,Laptop,Check,Clock3,ListChecks,Lightbulb,ChevronLeft,ArrowRight,FileCode2,RotateCcw,Maximize2,Minimize2,Play,CircleCheck,Ellipsis,SquareTerminal,FolderOpen,Trash2,ChevronDown,ChevronUp,X,Copy,Settings2,BookOpenText,Square,LoaderCircle,CloudCheck,Cloud,Code2,CircleAlert,Monitor,CheckCheck} from 'lucide'
 
 const $=id=>document.getElementById(id)
 const html=(id,content)=>$(id).innerHTML=content
@@ -207,10 +208,9 @@ function renderNav(){
  $('env').title='Среда выполнения'
 }
 function renderReading(){
- const {goal:summary,steps,result:expected}=practice[n-1]
- const [text,hint]=lab.text.split('## Подсказка')
- const theory=text.split('## Теория')[1].split('## Что подготовлено')[0]
- const task=practice[n-1]
+ const [text,hint]=lab.text.split('## Решение с объяснением')[0].split('## Подсказка')
+ const theory=text.split('## Теория')[1]
+ $('reading').onscroll=null
  const linkButtons=`<div class="lesson-links">
     <button id="fromZero" class="secondary">${icon(BookOpen,15)}С нуля</button>
     <button id="docSyntax">Разбор синтаксиса</button>
@@ -222,18 +222,9 @@ function renderReading(){
  html('tabs',labels.map((l,i)=>`<button class="${tab===i?'on':''}">${icon([ListChecks,BookOpen,Lightbulb][i],17)}${l}</button>`).join(''))
  Array.from($('tabs').children).forEach((btn,i)=>btn.onclick=()=>{tab=i;renderReading()})
  if(tab===0){
-  html('reading',`<p class="summary">${md.renderInline(summary)}</p>
-    ${linkButtons}
-    <h2>Входные данные</h2><p>${esc(task.start)}</p>
-    <p>Редактируй только YAML — текст с настройками. Для первого знакомства открой «С нуля». Параметры запуска вводятся через меню «…» по одному на строку.</p>
-    <h2>Что нужно сделать</h2>
-    <ol class="steps">${steps.map(step=>`<li>${md.renderInline(step)}</li>`).join('')}</ol>
-    <h2>Ожидаемый результат</h2>
-    ${codebox(expected)}
-    <p>${esc(task.files)}</p>
-    <h2>Если что-то пошло не так</h2><p>${esc(task.failure)}</p>
-    <h2>Самопроверка</h2><p>${esc(task.check)}</p>
-    <div class="tip">${icon(Info,18)}<div>Каждый запуск начинается с чистой папки. Файлы над кодом открывают проект. Во вкладке «Файлы» под кодом смотри результаты work, у примера решения отдельный раздел demo. Для зачёта нажми «Проверить». Сохрани имена заданий и остальные настройки заготовки.</div></div>`)
+  html('reading',workshop({n,lab,task:practice[n-1],links:linkButtons,esc,codebox,yamlBox}))
+  $('reading').scrollTop=0
+  bindWorkshop({root:$('reading'),n,lab,switchFile,run:start,showHint:()=>{tab=2;renderReading()}})
  }else if(tab===1){
   html('reading',linkButtons+'<select id="jumpTheory" aria-label="Перейти к разделу теории"></select>'+md.render(theory))
   const headings=Array.from($('reading').querySelectorAll('h3,h4'))
@@ -427,7 +418,7 @@ async function sync(){
  renderNav()
  return state.running
 }
-async function start(action,existing=null){
+async function start(action,existing=null,runParams=params){
  if(busy||loading||!lab)return
  selectionHelp.dismiss(editor)
  if(action==='run')delete lab.observations
@@ -437,9 +428,9 @@ async function start(action,existing=null){
  lastOutput='';finalMessage='';paintOutput()
  try{
   await save()
-  job=existing||await api('start',{action,lesson:num(n),revision:lab.revision,params:['run','plan'].includes(action)?params:{}})
+  job=existing||await api('start',{action,lesson:num(n),revision:lab.revision,params:['run','plan'].includes(action)?runParams:{}})
   buttons()
-  const cmd='./lab '+action+' '+n+(['run','plan'].includes(action)?Object.entries(params).map(([k,v])=>` -e ${k}=${v}`).join(''):'')
+  const cmd='./lab '+action+' '+n+(['run','plan'].includes(action)?Object.entries(runParams).map(([k,v])=>` -e ${k}=${v}`).join(''):'')
   do{
    // Keep the GitHub check visible. The second log stays available in the comparison.
    const output=action==='check'&&n<=7&&!job.output.includes('✗')?

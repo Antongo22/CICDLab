@@ -64,6 +64,17 @@ class TestCourse(unittest.TestCase):
             f.write("# changed\n")
         self.assertIn("14/15", self.cli())
 
+    def test_lesson_boundaries(self):
+        for n in IDS:
+            with self.subTest(n=n):
+                body = self.cli("learn", n)
+                hint = self.cli("hint", n)
+                self.assertIn("## Перед практикой", body)
+                self.assertIn("## Задание", body)
+                self.assertNotIn("## Задание", hint)
+                self.assertNotIn("../solutions/", body + hint)
+                self.assertGreater(len(hint.strip()), 60)
+
     def test_teaching_examples(self):
         for n in IDS:
             with self.subTest(n=n):

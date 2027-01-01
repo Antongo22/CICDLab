@@ -1,5 +1,7 @@
 // Offline component test. Uses local files with an in-memory data source only.
 import {JSDOM} from 'jsdom'
+import {preparation,excerpts,scenarioKeys} from './src/preparation.js'
+import samples from './src/samples.json' with {type:'json'}
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -72,6 +74,35 @@ try {
   await delay(10)
   assert.equal($('num').textContent,'Урок '+String(i+1).padStart(2,'0'))
   assert.equal(d.querySelectorAll('.steps li').length,3)
+  const guide=preparation[i],sample=samples.lessons[i]
+  const lesson=read('../lessons/'+String(i+1).padStart(2,'0')+'.md')
+  assert.equal(d.querySelectorAll('.guide-section').length,4)
+  assert.ok(lesson.indexOf('## Перед практикой')<lesson.indexOf('## Задание'))
+  assert.ok(lesson.indexOf('## Ожидаемый результат')<lesson.indexOf('## Подсказка'))
+  assert.ok(lesson.includes(guide.transfer))
+  for(const [key,meaning] of [...guide.tools,...guide.parts]){
+   assert.ok(lesson.includes(key)&&lesson.includes(meaning),key)
+   assert.ok($('reading').textContent.includes(key),key)
+  }
+  if(i===0||i===7)assert.equal(d.querySelectorAll('.guide-commands tr').length,5)
+  assert.ok(sample.log.split('\n').some(line=>line.trim()===guide.evidence),guide.evidence)
+  const snippets=excerpts(guide,sample.yaml).map(part=>part.text)
+  assert.deepEqual(Array.from(d.querySelectorAll('.guide-section .yaml-box code'),el=>el.textContent),snippets)
+  assert.equal(d.querySelectorAll('[data-scenario]').length,guide.cases?.length||0)
+  if(guide.cases){
+   for(const [key,meaning] of scenarioKeys(guide))assert.ok(lesson.includes(meaning)&&$('reading').textContent.includes(key))
+  }
+  assert.equal($('guessResult').textContent,'')
+  const choices=d.querySelectorAll('[data-guess]')
+  choices[1-guide.correct].click()
+  assert.match($('guessResult').textContent,/^Проверь ещё раз/)
+  choices[guide.correct].click()
+  assert.ok($('guessResult').textContent.startsWith('Верно. '+guide.reason))
+  $('openSample').click()
+  assert.ok(!$('refBar').hidden)
+  d.querySelector('[data-work]').click()
+  assert.ok($('refBar').hidden)
+  assert.equal(solutions.length,i)
   const editable=Object.keys(files('starters',String(i+1).padStart(2,'0')))
   assert.equal(d.querySelectorAll('#fileTree [data-file]').length,editable.length*2+2)
   assert.equal(d.querySelectorAll('#fileTree [data-path]:not([aria-describedby])').length,0)

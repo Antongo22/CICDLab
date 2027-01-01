@@ -44,7 +44,7 @@ def main():
         parser.error("Укажи номер урока.")
     n = f"{args.lesson:02}"
     if args.action in ("learn", "hint"):
-        print(Path(f"lessons/{n}.md").read_text().split("## Подсказка")[int(args.action == "hint")])
+        print(Path(f"lessons/{n}.md").read_text().split("## Решение с объяснением")[0].split("## Подсказка")[int(args.action == "hint")])
         return
     expect(not args.e or args.action in ("plan", "run", "demo"), "У проверки свои параметры.")
     expect(all("=" in item for item in args.e), "После -e укажи имя=значение без пробелов.")
