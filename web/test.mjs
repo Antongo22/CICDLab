@@ -1,4 +1,5 @@
 // Offline component test. Uses local files with an in-memory data source only.
+import {practiceMap,locatePoint,pointLabel} from './src/practice-map.js'
 import {JSDOM} from 'jsdom'
 import {preparation,excerpts,scenarioKeys} from './src/preparation.js'
 import samples from './src/samples.json' with {type:'json'}
@@ -76,6 +77,7 @@ try {
   if(i===0)assert.equal(d.querySelectorAll('.guide-commands tr').length,5)
   assert.ok(sample.log.split('\n').some(line=>line.trim()===guide.evidence),guide.evidence)
   const snippets=excerpts(guide,sample.yaml).map(part=>part.text)
+  if(guide.pattern)snippets.unshift(guide.pattern)
   assert.deepEqual(Array.from(d.querySelectorAll('.guide-section .yaml-box code'),el=>el.textContent),snippets)
   assert.equal(d.querySelectorAll('[data-scenario]').length,guide.cases?.length||0)
   if(guide.cases){
@@ -87,6 +89,25 @@ try {
   assert.match($('guessResult').textContent,/^Проверь ещё раз/)
   choices[guide.correct].click()
   assert.ok($('guessResult').textContent.startsWith('Верно. '+guide.reason))
+  const map=practiceMap[i],buttons=d.querySelectorAll('[data-point]')
+  assert.equal(buttons.length,map.points.length)
+  const beforeHint=lesson.split('## Подсказка')[0]
+  assert.ok(beforeHint.includes(map.before)&&beforeHint.includes(map.why))
+  assert.ok($('reading').textContent.includes(map.before))
+  const starter=files('starters',String(i+1).padStart(2,'0'))['site.yml']
+  $('findFields').click()
+  for(const [j,[path,tip]] of map.points.entries()){
+   const line=locatePoint(starter,path)
+   assert.ok(line&&beforeHint.includes(pointLabel(path))&&beforeHint.includes(tip),path)
+   assert.ok($('reading').textContent.includes(tip))
+   assert.equal(buttons[j].dataset.point,path)
+   assert.equal(locatePoint('# note\n'+starter,path),line+1)
+   assert.equal(locatePoint('jobs:\n  unrelated:\n    run: other',path),null)
+   $('openSample').click()
+   buttons[j].click()
+   assert.ok($('refBar').hidden)
+   assert.equal(d.querySelector('.cm-activeLine').textContent,starter.split('\n')[line-1])
+  }
   $('openSample').click()
   assert.ok(!$('refBar').hidden)
   d.querySelector('[data-work]').click()

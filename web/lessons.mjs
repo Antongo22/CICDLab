@@ -1,3 +1,4 @@
+import {practiceMap,pointLabel,locatePoint} from './src/practice-map.js'
 import {advanced} from './src/advanced.js'
 import {filePlatform,examplePlatform} from './src/platform.js'
 // Regenerate the standalone lessons from the same material used by the slides.
@@ -116,6 +117,7 @@ for(const [i,p] of practice.entries()){
   '## Перед практикой',g.why,
   '### '+(n===1?'Что умеет ci.py':'Инструменты урока'),entries(g.tools),g.details&&lines('### Что делает каждая команда',entries(g.details)),g.note,
   '### Как читать запись',g.grammar,entries(g.parts),
+  g.pattern&&lines('### Как совместить события',block('yaml',g.pattern),g.patternNote),
   '### Рабочий пример · '+examplePlatform(n),g.example,demo,
   '**Предскажи результат.** '+g.question,g.options.map((option,k)=>(k+1)+'. '+option).join('\n'),
   'В корне курса выполни '+fmt('./lab example '+n)+'. Эта команда запускает отдельный файл '+fmt('examples/mini/'+id+'.yml')+' и не меняет задание.',
@@ -129,7 +131,15 @@ for(const [i,p] of practice.entries()){
   'Сначала проверь свой вариант. Кнопка «Решение» в редакторе покажет различия по строкам. Для отдельного запуска эталона используй '+fmt('./lab demo '+n)+'.',
   ...names.map(name=>'['+filePlatform(name)+' · '+name+'](../solutions/'+id+'/'+name+') — '+explanation(n,name)))
  const intro=`Работай в ${names.map(fmt).join(' и ')}. Исходная программа ci.py уже подготовлена. Меняй только YAML. Параметры вводятся через «… → Параметры запуска», по одному на строку. Очищенное поле возвращает исходные условия.`
- const prep=lines('## Что подготовлено',p.start,intro,g.transfer,
+ const map=practiceMap[i],starter=read('../starters/'+id+'/site.yml')
+ const points=map.points.map(([path,tip])=>{
+  const line=locatePoint(starter,path)
+  if(!line)throw Error('Проверь поле '+path+' в заготовке '+id)
+  return '- '+fmt(pointLabel(path))+' (строка '+line+') — '+tip
+ }).join('\n')
+ const prep=lines('## Что подготовлено',p.start,intro,
+  '### Первый запуск заготовки','До правки нажми «Запустить» или выполни '+fmt('./lab run '+n)+' без дополнительных параметров. В журнале найди '+fmt(map.before)+'. '+map.why,
+  '### Где править',p.goal,'Номера строк относятся к исходному site.yml. Стрелка показывает вложенность полей. В тренажёре нажми на поле в разделе «Практика», чтобы перейти к нему.',points,
   '## Задание',p.steps.map((s,k)=>`${k+1}. ${s}`).join('\n'),
   '## Ожидаемый результат',block('text',p.result),p.files,scenarios,
   '### Ошибка и повторный запуск',p.failure,p.check,
@@ -162,5 +172,5 @@ for(const [i,p] of practice.entries()){
  '### Проверь себя',t.question,'**Ответ.** '+t.answer,trial[i],
  '### Карта заготовки','Номера относятся к исходному файлу до редактирования. Вложенность видна в редакторе.',startup)
  const path=names.map(name=>`**${filePlatform(name)}** · [${name}](../work/${id}/${name})`).join(' · ')
- publish('../lessons/'+id+'.md',lines('# '+id+'. '+p.title,p.goal,`${p.minutes} мин · ${path} · [Пример для ${examplePlatform(n)}](${file})`,preparationText,prep,theory,'## Подсказка',p.hint,g.hint,solution)+'\n')
+ publish('../lessons/'+id+'.md',lines('# '+id+'. '+p.title,p.goal,`${p.minutes} мин · ${path} · [Пример для ${examplePlatform(n)}](${file})`,preparationText,prep,theory,'## Подсказка',g.transfer,p.hint,g.hint,solution)+'\n')
 }

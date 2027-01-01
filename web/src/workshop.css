@@ -40,3 +40,9 @@
  .reading .guide-commands code{font-size:11px}
 }
 @container(max-width:340px){.reading .guide-commands th{white-space:normal}}
+
+#findFields{display:inline;padding:0;color:var(--blue);font:inherit;font-weight:600;white-space:nowrap}
+#findFields:hover{text-decoration:underline}
+.guide-transfer>code{display:block;width:fit-content;margin:8px 0;background:var(--paper);overflow-wrap:anywhere}
+.guide-points button{color:var(--blue);background:var(--light);padding:6px 10px;border-radius:6px;font:600 13px/1.5 var(--mono);max-width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.guide-points button:hover{box-shadow:inset 0 0 0 1px var(--blue)}

@@ -150,15 +150,17 @@ export const preparation=[
    ['if: >-','Условие внутри deploy рядом с needs. Запись >- объединяет строки с большим отступом через пробел и убирает конечный перенос. Короткое выражение можно написать после if: в одну строку.'],
    expr,['refs/heads/release','Полная ссылка состоит из префикса refs/heads/ и имени ветки. Одинарные кавычки вокруг ссылки обозначают текст внутри выражения.']
   ],
+  pattern:'on:\n  push:\n  workflow_dispatch:',
+  patternNote:'Так записывают два события без фильтров. Отступ в два пробела делает их соседями. В заготовке есть ещё запросы на слияние и фильтр ветки. Сохрани их.',
   ranges:[[2,2],[15,20]],
-  example:'В Status доступен только ручной запуск. При нажатии кнопки выбрана ветка release. Артефакт уже передаётся между build и deploy.',
+  example:'В Status ручной запуск записан в одну строку. Если событий несколько, каждое становится отдельным ключом внутри on. При нажатии кнопки выбрана ветка release. Артефакт уже передаётся между build и deploy.',
   question:'Что выполнится при ручном запуске Status из release?',
   options:['Только build','Оба задания'],
   correct:1,
   evidence:'staging OK',
   reason:'В опыте с release выполнены обе части условия. В feature изменится ссылка, поэтому deploy пропустится, хотя событие разрешено.',
   transfer:'В site.yml уже есть два события. Расширь список под on, затем найди условие в deploy. Сопоставь ветку примера с веткой задания и сохрани передачу архива.',
-  cases:[['event=push branch=main','Только build'],['event=manual branch=feature','Только build'],['event=manual branch=main','Выпуск в staging'],['event=manual branch=main fault=1','Ожидаемая ошибка и откат к 101']],
+  cases:[['event=push branch=main','Только build'],['event=request branch=feature','Только build, цель запроса — feature'],['event=push branch=feature','Нет запуска'],['event=manual branch=feature','Только build'],['event=manual branch=main','Выпуск в staging'],['event=manual branch=main fault=1','Ожидаемая ошибка и откат к 101']],
   hint:'Если нет даже build, ищи причину в on. Если сборка есть, проверь части if по отдельности. Поле environment задаётся у deploy на уровне if.'
  },
  ...advanced.map(t=>t.guide),
@@ -189,7 +191,7 @@ const settings=[
  ['event=request','Запрос на слияние.'],
  ['event=manual','Ручной запуск GitHub Actions через workflow_dispatch.'],
  ['branch','Ветка при отправке или ручном запуске. Для запроса GitHub — цель слияния.'],
- ['fault=1','Имитировать сбой после установки. Ожидается откат и ненулевой код выхода.']
+ ['fault=1','Имитирует сбой после установки. В журнале ищи «Восстановленная версия» и «Откат выполнен». Красный статус ожидаем. Открой deploy/staging/index.html в «Файлах» и проверь номер 101.']
 ]
 export function scenarioKeys(guide){
  const keys=guide.cases.flatMap(([args])=>args.split(' '))

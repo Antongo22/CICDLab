@@ -76,7 +76,7 @@ def outputs(n):
     result = {}
     for kind in ("work", "demo"):
         root = Path("sandbox") / kind / n
-        for path in sorted(root.glob("*/*/*/*" if n == "15" else "*/*/*")):
+        for path in sorted(root.glob("*/*/*")):
             if path.resolve()==path.absolute() and path.is_file() and path.stat().st_size<=32768:
                 result[str(path.relative_to("sandbox"))]=path.read_text(errors="replace")
     return result

@@ -1,3 +1,4 @@
+import {locatePoint,pointLabel} from './practice-map.js'
 import {workshop,bindWorkshop} from './workshop.js'
 import {solutionView} from './solution.js'
 import {lessonPlatform,examplePlatform,workFiles} from './platform.js'
@@ -111,15 +112,23 @@ const expressions=ViewPlugin.fromClass(class{
 },{decorations:p=>p.decorations})
 const selectionHelp=setupEditorHelp({icon,esc,
  context:()=>({lesson:num(n),files:lab.files,references:lab.references,params,observations:lab.observations}),
- openSource(name,line){
-  if(loading||busy)return
-  switchFile(name)
-  const doc=editor.state.doc
-  const anchor=doc.line(Math.max(1,Math.min(line,doc.lines))).from
-  editor.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})})
-  editor.focus()
- }
+ openSource
 })
+function openSource(name,line){
+ if(loading||busy)return
+ switchFile(name)
+ const doc=editor.state.doc
+ const anchor=doc.line(Math.max(1,Math.min(line,doc.lines))).from
+ editor.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})})
+ editor.focus()
+}
+function goToField(path){
+ if(loading||busy)return notice('Сначала дождись завершения запуска.')
+ const line=locatePoint(lab.files['site.yml'],path)
+ if(!line)return notice('Поле «'+pointLabel(path)+'» не найдено. Сравни свой файл с заготовкой в starters.')
+ openSource('site.yml',line)
+ if(window.innerWidth<=820)$('editor').scrollIntoView({block:'center'})
+}
 const editorFiles=setupEditorFiles({icon,esc,select:switchFile})
 let lastWork,scrolls={}
 function stateFor(name){
@@ -219,7 +228,7 @@ function renderReading(){
  if(tab===0){
   html('reading',workshop({n,lab,task:practice[n-1],links:linkButtons,esc,codebox,yamlBox}))
   $('reading').scrollTop=0
-  bindWorkshop({root:$('reading'),n,lab,switchFile,run:start,showHint:()=>{tab=2;renderReading()}})
+  bindWorkshop({root:$('reading'),n,lab,switchFile,goToField,run:start,showHint:()=>{tab=2;renderReading()}})
  }else if(tab===1){
   html('reading',linkButtons+'<select id="jumpTheory" aria-label="Перейти к разделу теории"></select>'+md.render(theory))
   const headings=Array.from($('reading').querySelectorAll('h3,h4'))

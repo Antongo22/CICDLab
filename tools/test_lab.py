@@ -1,4 +1,5 @@
 """Integration checks work entirely in a fresh course copy."""
+from contextlib import chdir
 from pathlib import Path
 import shutil
 import subprocess
@@ -8,6 +9,7 @@ import unittest
 from checks import compare, sample
 from pipeline import Event, Pipeline
 from progress import IDS
+from webapp import outputs
 
 
 class TestCourse(unittest.TestCase):
@@ -37,6 +39,10 @@ class TestCourse(unittest.TestCase):
                 plan = self.cli("plan", n)
                 self.assertIn("GitHub Actions\nФайл · site.yml", plan)
                 self.assertEqual(list((self.root/"starters"/n).iterdir()), [self.root/"starters"/n/"site.yml"])
+                body = self.cli("learn", n)
+                first_run = body.split("### Первый запуск заготовки")[1].split("### Где править")[0]
+                marker = first_run.split("В журнале найди `")[1].split("`")[0]
+                self.assertIn(marker, self.cli("run", n, fail=n in ("06", "12", "15")))
                 self.cli("demo", n)
                 self.assertFalse((self.root/f".state/checks/{n}.json").exists())
                 shutil.copytree(self.root/"solutions"/n, self.root/"work"/n, dirs_exist_ok=True)
@@ -122,6 +128,15 @@ class TestCourse(unittest.TestCase):
         data = (path/"deploy/staging/index.html").read_bytes()
         self.assertEqual(data, (path/"build/dist/index.html").read_bytes())
         self.assertIn("серверная 305", data.decode())
+        with chdir(self.root):
+            files = outputs("15")
+        self.assertEqual(files["demo/15/deploy/staging/index.html"], data.decode())
+        self.assertEqual(files["demo/15/build/dist/index.html"], data.decode())
+        self.assertIn("Откат выполнен", self.cli("demo", "15", "-e", "fault=1", fail=True))
+        with chdir(self.root):
+            files = outputs("15")
+        self.assertIn("серверная 101", files["demo/15/deploy/staging/index.html"])
+        self.assertIn("серверная 305", files["demo/15/build/dist/index.html"])
 
     def test_bad_yaml_and_commands(self):
         for content in ("jobs: {}\njobs: {}", "on: [", "jobs: &a [*a]"):
