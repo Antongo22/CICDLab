@@ -1,4 +1,5 @@
-import {lessonPlatform,examplePlatform,filePlatform,workFiles} from './platform.js'
+import {solutionView} from './solution.js'
+import {lessonPlatform,examplePlatform,workFiles} from './platform.js'
 import {comparison,comparisonBody} from './comparison.js'
 import {formatCode} from './format-code.js'
 import './style.css'
@@ -266,17 +267,32 @@ function renderReading(){
  }
  enhance($('reading'));$('reading').scrollTop=0
 }
-async function showAnswer(){
- const button=$('answer')
+async function showAnswer(event){
+ if(loading||busy||!lab?.hasSolution)return
+ const button=event.currentTarget,current=lab
  button.disabled=true
  try{
   const files=await api('solution',{lesson:num(n)})
-  if(button!==$('answer')||loading||!$('docs').hidden||$('modal').open)return
-  const code=workFiles(files).map(name=>`<h3>${filePlatform(name)} · ${esc(name)}</h3>${yamlBox(files[name])}`).join('')
-  const target='Пример выполнится в отдельной папке.'
-  modal('Решение · '+course[n-1][0],`<p>Сравни пример со своим кодом. Для зачёта вернись в редактор и нажми «Проверить».</p>
-   ${code}<p>${target} Твой код в редакторе сохранится.</p>
-   <button class="primary" id="demo">${icon(Play,16)}Запустить пример</button>`)
+  if(lab!==current||busy||loading||!$('docs').hidden||$('modal').open)return
+  let active=lastWork
+  modal('Решение · Урок '+num(n),solutionView({n,files,work:lab.files,active,esc,yamlBox}))
+  const body=$('modalBody')
+  for(const tab of body.querySelectorAll('[data-solution]'))tab.onclick=()=>{
+   active=tab.dataset.solution
+   for(const option of body.querySelectorAll('[data-solution]'))option.setAttribute('aria-pressed',String(tab===option))
+   for(const panel of body.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active
+  }
+  function edit(line){
+   close()
+   switchFile(active)
+   if(line){
+    const anchor=editor.state.doc.line(Math.min(line,editor.state.doc.lines)).from
+    editor.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})})
+   }
+   editor.focus()
+  }
+  for(const jump of body.querySelectorAll('[data-jump]'))jump.onclick=()=>edit(+jump.dataset.jump)
+  click('editWork',()=>edit())
   click('demo',()=>{close();start('demo')})
  }finally{button.disabled=false}
 }
@@ -284,6 +300,7 @@ function present(){
  const [title,mins]=course[n-1]
  document.title=title+' · CICDLab'
  $('title').textContent=title
+ $('solution').hidden=!lab.hasSolution
  $('num').textContent='Урок '+num(n)
  $('platform').textContent=lessonPlatform(n)
  html('duration',icon(Clock3,14)+mins+' мин')
@@ -398,7 +415,7 @@ function buttons(){
  html('run',busy?icon(Square,15)+'Остановить':icon(Play,16)+'Запустить')
  html('check',icon(CircleCheck,17)+'Проверить')
  $('run').classList.toggle('stop',busy)
- $('submit').disabled=$('check').disabled=$('extra').disabled=busy
+ $('solution').disabled=$('submit').disabled=$('check').disabled=$('extra').disabled=busy
  $('reset').disabled=busy||!!lab?.references[file]
  $('run').disabled=busy&&!job
  $('editor').inert=busy
@@ -424,7 +441,10 @@ async function start(action,existing=null){
   buttons()
   const cmd='./lab '+action+' '+n+(['run','plan'].includes(action)?Object.entries(params).map(([k,v])=>` -e ${k}=${v}`).join(''):'')
   do{
-   lastOutput=`❯ ${cmd}\n${job.output}`
+   // Keep the GitHub check visible. The second log stays available in the comparison.
+   const output=action==='check'&&n<=7&&!job.output.includes('✗')?
+    job.output.split('\nДля сравнения · GitLab CI/CD')[0].trimEnd():job.output
+   lastOutput=`❯ ${cmd}\n${output}`
    paintOutput()
    if(job.code!==null)break
    await new Promise(resolve=>setTimeout(resolve,240))
@@ -435,12 +455,18 @@ async function start(action,existing=null){
   const passed=success&&action==='check'
   if(passed)lab.comparison=comparison(n,job.output)
   const compare=lab.comparison?'<button id="compare">Сравнить с GitLab</button>':''
+  if(lab.comparison&&n<=7){
+   const summary=lab.comparison.platforms.map((run,i)=>{
+    const label=i===0?'GitHub Actions':'GitLab CI/CD'
+    return '✓ '+label+' · '+(run.results.length?run.results:run.jobs).join(' · ')
+   })
+   lastOutput+='\n'+summary.join('\n')
+  }
   finalMessage=`<div class="finish ${success?'green':'red'}">${icon(success?CircleCheck:CircleAlert,16)}${success?(action==='check'?'Урок пройден':labels[action]+' • готово'):(job.code<0?'Остановлено':'Проверь вывод выше')}${compare}${passed?'<button id="continue">Дальше →</button>':''}</div>`
   await sync()
   lab.outputs=await api('outputs',{lesson:num(n)})
   if(consoleMode)displayConsole(consoleMode)
-  if(lab.comparison)showComparison()
-  else if(passed&&progress.length===15)handinDialog()
+  if(passed&&progress.length===15)handinDialog()
  }catch(err){
   lastOutput+='\n✗ '+err.message
   report(err)
@@ -519,6 +545,8 @@ click('previous',()=>go(n-1))
 click('next',nextLesson)
 click('run',()=>busy&&job?api('stop',{id:job.id}):start('run'))
 click('check',()=>start('check'))
+html('solution',icon(Code2,16)+'Решение')
+click('solution',showAnswer)
 click('saved',async()=>{await save();notice('Файлы сохранены в work/'+num(n))})
 click('extra',()=>{$('extras').hidden=!$('extras').hidden})
 click('terminalTab',()=>displayConsole(0))

@@ -1,9 +1,9 @@
 #selectionTip{display:none;margin-left:auto;white-space:nowrap;color:#a6b6d2;font-size:12px;line-height:1.45;text-align:right}
-@container(min-width:475px){
+@container(min-width:615px){
  #selectionTip{display:inline}
  #selectionTip+.type{display:none}
 }
-@container(min-width:590px){
+@container(min-width:720px){
  #selectionTip+.type{display:inline;margin-left:4px;padding-left:14px;border-left:1px solid #3c4d69}
 }
 
