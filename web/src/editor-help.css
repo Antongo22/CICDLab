@@ -1,0 +1,71 @@
+#selectionTip{display:none;margin-left:auto;white-space:nowrap;color:#a6b6d2;font-size:12px;line-height:1.45;text-align:right}
+@container(min-width:475px){
+ #selectionTip{display:inline}
+ #selectionTip+.type{display:none}
+}
+@container(min-width:590px){
+ #selectionTip+.type{display:inline;margin-left:4px;padding-left:14px;border-left:1px solid #3c4d69}
+}
+
+#editorHelp{
+ --surface:#202d44;--edge:#455d82;
+ width:min(392px,100vw - 20px);border:1px solid var(--edge);border-radius:13px;
+ background:var(--surface);color:#eaf1ff;box-shadow:0 12px 36px #060f2455,0 2px 6px #060f2426;
+ font:14px/1.48 Inter,Arial,sans-serif;overflow-wrap:anywhere;z-index:12;color-scheme:dark
+}
+#editorHelp .help-scroll{max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 17px 15px;border-radius:inherit}
+#editorHelp .help-top{display:flex;align-items:center;gap:7px;position:sticky;top:0;padding:9px 0 5px;background:var(--surface);color:#a7c7ff;font-size:12px;font-weight:600}
+#editorHelp button{margin-left:auto;margin-right:-7px;color:#bed0e9;width:29px;height:29px;border-radius:6px}
+#editorHelp button:hover{background:#374968;color:#fff}
+#editorHelp strong{display:block;font:600 16px/1.4 var(--mono);color:#fff}
+#editorHelp p{margin:6px 0 0}
+#editorHelp .help-example{margin:13px 0 5px;font-weight:560;font-size:12px;color:#a7c7ff}
+#editorHelp pre{margin:0;padding:10px 12px;font:13px/1.55 var(--mono);white-space:pre-wrap;background:#131d30;color:#95ead1;border-radius:7px}
+#editorHelp .help-result{color:#c4d3ec;margin-top:10px}
+#editorHelp.cm-tooltip-below .cm-tooltip-arrow:before{border-bottom-color:var(--edge)}
+#editorHelp.cm-tooltip-below .cm-tooltip-arrow:after{border-bottom-color:var(--surface)}
+#editorHelp.cm-tooltip-above .cm-tooltip-arrow:before{border-top-color:var(--edge)}
+#editorHelp.cm-tooltip-above .cm-tooltip-arrow:after{border-top-color:var(--surface)}
+@media(max-width:440px){
+ #editorHelp{font-size:13px}
+ #editorHelp .help-scroll{padding:0 13px 13px}
+ #editorHelp strong{font-size:15px}
+}
+
+/* The hover and the keyboard/selection card share the same per-host rows. */
+.cm-tooltip.cm-tooltip-hover:has(#variableHelp){
+ z-index:12;background:#202d44;border:1px solid #455d82;border-radius:12px;
+ box-shadow:0 12px 36px #060f2455,0 2px 6px #060f2426;color-scheme:dark
+}
+.cm-tooltip-hover.cm-tooltip-below:has(#variableHelp) .cm-tooltip-arrow:before{border-bottom-color:#455d82}
+.cm-tooltip-hover.cm-tooltip-below:has(#variableHelp) .cm-tooltip-arrow:after{border-bottom-color:#202d44}
+.cm-tooltip-hover.cm-tooltip-above:has(#variableHelp) .cm-tooltip-arrow:before{border-top-color:#455d82}
+.cm-tooltip-hover.cm-tooltip-above:has(#variableHelp) .cm-tooltip-arrow:after{border-top-color:#202d44}
+#variableHelp{
+ width:min(392px,100vw - 24px);max-height:min(100%,70dvh);overflow:auto;
+ overscroll-behavior:contain;scrollbar-width:thin;padding:13px 15px;border-radius:inherit
+}
+.var-card{font:13px/1.45 Inter,Arial,sans-serif;color:#d9e6fa;overflow-wrap:anywhere;white-space:normal}
+#editorHelp .var-card:has(+strong){border-bottom:1px solid #40516b;padding-bottom:12px;margin:6px 0 13px}
+.var-title,.var-result,.var-result b,.var-link{display:flex;align-items:center;gap:7px}
+.var-title{color:#a7c7ff}
+.var-title b{font:600 16px/1.35 var(--mono);color:#fff}
+.var-title span{margin-left:auto;white-space:nowrap;font-size:12px}
+.var-title button{flex:none;padding:4px;border-radius:5px}
+.var-title button:hover{background:#374968;color:#fff}
+.var-row{margin-top:10px;padding:10px 12px;background:#141e31;border-radius:8px}
+.var-result{justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+.var-result b{color:#eef4ff;font:550 14px/1.45 var(--mono)}
+.var-result svg{color:#8fb4ff}
+.var-card samp{font:550 14px/1.45 var(--mono);color:#96ebcd;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.var-card .var-pending{font:500 13px/1.45 Inter,sans-serif;color:#f8cc85}
+.var-origin,.var-previous{color:#b5c5df;font-size:12px;margin-top:5px}
+.var-card .var-link,#editorHelp .var-link{
+ display:inline;color:#9bbfff;white-space:normal;text-align:left;overflow-wrap:anywhere;
+ font:500 12px/1.55 var(--mono);width:auto;height:auto;margin:2px 0 0;padding:0;border-radius:2px
+}
+.var-link svg{vertical-align:middle;margin-left:4px}
+.var-card .var-link:hover,#editorHelp .var-link:hover{color:white;text-decoration:underline;background:none}
+.var-previous samp{font-size:12px;color:#c3d0e6}
+.var-previous .var-link{font-size:11.5px}
+.var-note{margin-top:10px}

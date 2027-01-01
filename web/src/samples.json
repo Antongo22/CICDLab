@@ -1,0 +1,118 @@
+{
+  "program": "\"\"\"Small, self-contained release pipeline for the equipment directory.\"\"\"\nimport argparse\nimport functools\nimport hashlib\nfrom http.client import HTTPConnection\nfrom http.server import SimpleHTTPRequestHandler, HTTPServer\nimport os\nfrom pathlib import Path\nimport re\nimport threading\nimport unittest\n\n\ndef page(room):\n    if not re.fullmatch(r\"[1-9][0-9]{2}\", room):\n        raise ValueError(\"Нужен трёхзначный номер серверной\")\n    return f'<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная {room}</h1>\\n'\n\n\nclass Equipment(unittest.TestCase):\n    def test_change(self):\n        for room in (\"204\", \"305\"):\n            self.assertIn(f\"серверная {room}</h1>\", page(room))\n\n    def test_invalid(self):\n        for value in (\"\", \"000\", \"301a\", \"<b>\"):\n            with self.assertRaises(ValueError):\n                page(value)\n\n\ndef test():\n    tests = unittest.defaultTestLoader.loadTestsFromTestCase(Equipment)\n    if not unittest.TextTestRunner(verbosity=2).run(tests).wasSuccessful():\n        raise SystemExit(1)\n\n\ndef lint():\n    source = Path(__file__).read_text()\n    compile(source, \"ci.py\", \"exec\")\n    if any(line.rstrip() != line for line in source.splitlines()):\n        raise SystemExit(\"Лишние пробелы в конце строки\")\n    print(\"lint OK\")\n\n\ndef build():\n    room = os.getenv(\"ROOM\", \"204\")\n    data = page(room).encode()\n    target = Path(\"dist\")\n    target.mkdir(exist_ok=True)\n    (target / \"index.html\").write_bytes(data)\n    (target / \"sha256.txt\").write_text(hashlib.sha256(data).hexdigest() + \"\\n\")\n    print(f\"dist/index.html · серверная {room}\")\n\n\ndef verify():\n    data = Path(\"dist/index.html\").read_bytes()\n    if hashlib.sha256(data).hexdigest() != Path(\"dist/sha256.txt\").read_text().strip():\n        raise SystemExit(\"SHA-256 не совпадает. Сборка повреждена.\")\n    if data != page(os.getenv(\"ROOM\", \"204\")).encode():\n        raise SystemExit(\"В файле другая серверная. Проверь ROOM у обеих jobs.\")\n    print(\"SHA-256 OK\")\n    return data\n\n\nclass Quiet(SimpleHTTPRequestHandler):\n    def log_message(self, *args):\n        pass\n\n\ndef smoke(root, expected, label):\n    handler = functools.partial(Quiet, directory=root)\n    with HTTPServer((\"127.0.0.1\", 0), handler) as server:\n        thread = threading.Thread(target=server.serve_forever, args=(.02,), daemon=True)\n        thread.start()\n        conn = HTTPConnection(*server.server_address, timeout=3)\n        try:\n            conn.request(\"GET\", \"/\")\n            response = conn.getresponse()\n            if response.status != 200 or response.read() != expected:\n                raise RuntimeError(\"HTTP-проверка не прошла\")\n            print(f\"{label} · HTTP 200 · содержимое верно\")\n        finally:\n            conn.close()\n            server.shutdown()\n            thread.join()\n\n\ndef release():\n    data = verify()\n    site = Path(\"staging\")\n    site.mkdir(exist_ok=True)\n    current = site / \"index.html\"\n    previous = current.read_bytes() if current.exists() else page(\"101\").encode()\n    current.write_bytes(data)\n    try:\n        if os.getenv(\"FAULT\") == \"1\":\n            current.write_bytes(b\"maintenance\")\n        smoke(site, data, \"Новая версия\")\n    except Exception as exc:\n        print(\"Новая версия не прошла проверку. Возвращаем прежнюю страницу.\")\n        current.write_bytes(previous)\n        smoke(site, previous, \"Восстановленная версия\")\n        raise SystemExit(f\"{exc}. Откат выполнен.\") from exc\n    print(\"staging OK\")\n\n\nCOMMANDS = {fn.__name__: fn for fn in (lint, test, build, verify, release)}\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"command\", choices=COMMANDS)\n    COMMANDS[parser.parse_args().command]()\n",
+  "lessons": [
+    {
+      "yaml": "name: Status\non: push\npermissions:\n  contents: read\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py lint\n",
+      "log": "Пример · examples/mini/01.yml · папка с исходным ci.py\n▶ GitHub · push · release\n  lint ← старт · run\n    $ python ci.py lint\nlint OK\n✓ lint OK\n",
+      "files": {}
+    },
+    {
+      "yaml": "name: Status\non:\n  push:\n    branches: [release]\n  pull_request:\npermissions:\n  contents: read\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py lint\n",
+      "log": "Пример · examples/mini/02.yml · папка с исходным ci.py\n▶ GitHub · push · release\n  lint ← старт · run\n    $ python ci.py lint\nlint OK\n✓ lint OK\n",
+      "files": {}
+    },
+    {
+      "yaml": "name: Status\non: push\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py test\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py lint\n  build:\n    needs: [test]\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py build\n",
+      "log": "Пример · examples/mini/03.yml · папка с исходным ci.py\n▶ GitHub · push · release\n  test ← старт · run\n    $ python ci.py test\ntest_change (__main__.Equipment.test_change) ... ok\ntest_invalid (__main__.Equipment.test_invalid) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in <t>s\n\nOK\n✓ test OK\n  lint ← старт · run\n    $ python ci.py lint\nlint OK\n✓ lint OK\n  build ← test · run\n    $ python ci.py build\ndist/index.html · серверная 204\n✓ build OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "build/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n"
+      }
+    },
+    {
+      "yaml": "name: Status\non: push\npermissions:\n  contents: read\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        py: [\"3.13\", \"3.14\"]\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-python@v7\n        with:\n          python-version: ${{ matrix.py }}\n      - run: python ci.py lint\n",
+      "log": "Пример · examples/mini/04.yml · папка с исходным ci.py\n▶ GitHub · push · release\n  lint [3.13] ← старт · run\n    python · 3.13\n    $ python ci.py lint\nlint OK\n✓ lint OK\n  lint [3.14] ← старт · run\n    python · 3.14\n    $ python ci.py lint\nlint OK\n✓ lint OK\n",
+      "files": {}
+    },
+    {
+      "yaml": "name: Status\non: push\npermissions:\n  contents: read\nenv:\n  ROOM: \"412\"\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py build\n      - run: python ci.py verify\n",
+      "log": "Пример · examples/mini/05.yml · папка с исходным ci.py\n▶ GitHub · push · release\n  build ← старт · run\n    $ python ci.py build\ndist/index.html · серверная 412\n    $ python ci.py verify\nSHA-256 OK\n✓ build OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 412</h1>\n",
+        "build/dist/sha256.txt": "a14e8cd8c5902753722632aa209c3e78c8b144be665cdb97396848c05b8a755d\n"
+      }
+    },
+    {
+      "yaml": "name: Status\non: push\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py build\n      - uses: actions/upload-artifact@v7\n        with:\n          name: report\n          path: dist/\n  preview:\n    needs: build\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/download-artifact@v8\n        with:\n          name: report\n          path: dist/\n      - run: python ci.py verify\n",
+      "log": "Пример · examples/mini/06.yml · папка с исходным ci.py\n▶ GitHub · push · release\n  build ← старт · run\n    $ python ci.py build\ndist/index.html · серверная 204\n    upload · report\n✓ build OK\n  preview ← build · run\n    download · report\n    $ python ci.py verify\nSHA-256 OK\n✓ preview OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "build/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n",
+        "preview/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "preview/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n"
+      }
+    },
+    {
+      "yaml": "name: Status\non: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: python ci.py build\n      - uses: actions/upload-artifact@v7\n        with:\n          name: report\n          path: dist/\n  deploy:\n    needs: build\n    if: >-\n      github.event_name == 'workflow_dispatch' &&\n      github.ref == 'refs/heads/release'\n    environment: staging\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/download-artifact@v8\n        with:\n          name: report\n          path: dist/\n      - run: python ci.py release\n",
+      "log": "Пример · examples/mini/07.yml · папка с исходным ci.py\n▶ GitHub · manual · release\n  build ← старт · run\n    $ python ci.py build\ndist/index.html · серверная 204\n    upload · report\n✓ build OK\n  deploy ← build · run\n    download · report\n    $ python ci.py release\nSHA-256 OK\nНовая версия · HTTP 200 · содержимое верно\nstaging OK\n✓ deploy OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "build/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n",
+        "deploy/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "deploy/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n",
+        "deploy/staging/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n"
+      }
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nlint:\n  script:\n    - python ci.py lint\n",
+      "log": "Пример · examples/mini/08.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  lint ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py lint\nlint OK\n✓ lint OK\n",
+      "files": {}
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nworkflow:\n  rules:\n    - if: >-\n        $CI_PIPELINE_SOURCE == \"push\" &&\n        $CI_COMMIT_BRANCH == \"release\"\nlint:\n  script: python ci.py lint\n",
+      "log": "Пример · examples/mini/09.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  lint ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py lint\nlint OK\n✓ lint OK\n",
+      "files": {}
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nstages: [check, package]\nlint:\n  stage: check\n  script: python ci.py lint\nbuild:\n  stage: package\n  script: python ci.py build\n",
+      "log": "Пример · examples/mini/10.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  lint ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py lint\nlint OK\n✓ lint OK\n  build ← lint · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py build\ndist/index.html · серверная 204\n✓ build OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "build/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n"
+      }
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nlint:\n  parallel:\n    matrix:\n      - PY: [\"3.13\", \"3.14\"]\n  image: python:${PY}-slim\n  script: python ci.py lint\n",
+      "log": "Пример · examples/mini/11.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  lint [3.13] ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py lint\nlint OK\n✓ lint OK\n  lint [3.14] ← старт · run\n    Образ в модели · python:3.14-slim\n    $ python ci.py lint\nlint OK\n✓ lint OK\n",
+      "files": {}
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nvariables:\n  ROOM: \"412\"\nbuild:\n  script:\n    - python ci.py build\n    - python ci.py verify\n",
+      "log": "Пример · examples/mini/12.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  build ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py build\ndist/index.html · серверная 412\n    $ python ci.py verify\nSHA-256 OK\n✓ build OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 412</h1>\n",
+        "build/dist/sha256.txt": "a14e8cd8c5902753722632aa209c3e78c8b144be665cdb97396848c05b8a755d\n"
+      }
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nstages: [package, deploy]\nbuild:\n  stage: package\n  script: python ci.py build\n  artifacts:\n    paths: [dist/]\n    expire_in: 2 days\npreview:\n  stage: deploy\n  needs:\n    - job: build\n      artifacts: true\n  script:\n    - python ci.py verify\n",
+      "log": "Пример · examples/mini/13.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  build ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py build\ndist/index.html · серверная 204\n✓ build OK\n  preview ← build · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py verify\nSHA-256 OK\n✓ preview OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "build/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n",
+        "preview/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "preview/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n"
+      }
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nworkflow:\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"push\"'\nstages: [package, deploy]\nbuild:\n  stage: package\n  script: python ci.py build\n  artifacts:\n    paths: [dist/]\ndeploy:\n  environment: staging\n  rules:\n    - if: '$CI_COMMIT_BRANCH == \"release\"'\n      when: manual\n      allow_failure: false\n  stage: deploy\n  needs:\n    - job: build\n      artifacts: true\n  script: python ci.py release\n",
+      "log": "Пример · examples/mini/14.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  build ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py build\ndist/index.html · серверная 204\n✓ build OK\n  deploy ← build · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py release\nSHA-256 OK\nНовая версия · HTTP 200 · содержимое верно\nstaging OK\n✓ deploy OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "build/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n",
+        "deploy/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n",
+        "deploy/dist/sha256.txt": "e8b74bf675b31d6b87cf2ccbbedc918e5b7dc5c7a76ed70a497cbb341da1386b\n",
+        "deploy/staging/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 204</h1>\n"
+      }
+    },
+    {
+      "yaml": "default:\n  image: python:3.13-slim\nvariables:\n  ROOM: \"412\"\nbuild:\n  script:\n    - python ci.py build\n    - python ci.py release\n",
+      "log": "Пример · examples/mini/15.yml · папка с исходным ci.py\n▶ GitLab · push · release\n  build ← старт · run\n    Образ в модели · python:3.13-slim\n    $ python ci.py build\ndist/index.html · серверная 412\n    $ python ci.py release\nSHA-256 OK\nНовая версия · HTTP 200 · содержимое верно\nstaging OK\n✓ build OK\n",
+      "files": {
+        "build/dist/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 412</h1>\n",
+        "build/dist/sha256.txt": "a14e8cd8c5902753722632aa209c3e78c8b144be665cdb97396848c05b8a755d\n",
+        "build/staging/index.html": "<!doctype html><meta charset=\"utf-8\"><h1>Оборудование · серверная 412</h1>\n"
+      }
+    }
+  ]
+}

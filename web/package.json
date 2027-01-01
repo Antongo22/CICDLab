@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "lessons": "node lessons.mjs",
-    "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node lessons.mjs --check && node test.mjs && node test-docs.mjs"
+    "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --supported:template-literal=false --loader:.md=text --loader:.woff2=file --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
+    "test": "node lessons.mjs --check && node test-editor.mjs && node test.mjs && node test-docs.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-python": "^6.2.1",
     "@codemirror/lang-yaml": "^6.1.4",
     "@codemirror/language": "^6.13.1",
     "@codemirror/search": "^6.7.3",
@@ -19,7 +20,8 @@
     "@lezer/highlight": "^1.2.5",
     "esbuild": "^0.28.2",
     "lucide": "^1.93.0",
-    "markdown-it": "^15.1.0"
+    "markdown-it": "^15.1.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "jsdom": "^29.1.1"

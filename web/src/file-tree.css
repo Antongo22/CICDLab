@@ -1,0 +1,56 @@
+/* At narrow widths the same explorer floats over the editor and terminal. */
+#ide{--tree-width:clamp(246px,21cqw,272px)}
+#fileMenu{grid-area:2/1/-1/2;width:var(--tree-width);min-height:0;display:flex;flex-direction:column;background:#111928;border-right:1px solid var(--rim);color:#bfcee5}
+#ide.tree-docked #filePicker[aria-expanded=true]{width:var(--tree-width);justify-content:flex-start;background:#1d2b43}
+#ide.tree-docked #filePicker[aria-expanded=true] svg:last-child{margin-left:auto;transform:rotate(180deg)}
+#ide:not(.tree-docked) #fileMenu{
+ position:absolute;grid-column:1/-1;inset:5px auto auto 5px;z-index:5;width:min(310px,100% - 10px);max-height:calc(100% - 10px);
+ border:1px solid #40516a;border-radius:12px;background:#192438;box-shadow:0 12px 30px #04091680
+}
+.tree-head{flex:none;padding:5px 8px 4px 14px;display:flex;align-items:center;justify-content:space-between}
+.tree-head strong{font-size:13px;font-weight:650;color:#dfe9ff}
+.tree-head strong[data-path]{cursor:help}
+#fileMenu [data-path]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#fileTree{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#40516a transparent;padding:0 7px 10px}
+#fileTree ul{list-style:none;padding:0;margin:0}
+#fileTree li>ul{margin-left:11px;padding-left:1px;border-left:1px solid #2a384f}
+#fileTree button{
+ width:100%;min-height:30px;text-align:left;justify-content:flex-start;gap:6px;border-radius:5px;padding:5px;
+ font:500 12.5px/1.35 var(--mono);white-space:normal;overflow-wrap:anywhere;outline-offset:-2px
+}
+#ide:not(.tree-docked) #fileTree button{min-height:38px;font-size:13px}
+#fileTree button:hover{background:#22314b;color:#fff}
+#fileTree button[aria-current]{background:#263f6b;color:white;box-shadow:inset 2px 0 #7da5ff}
+#fileTree .tree-dir{color:#d8e2f5}
+.tree-dir svg{color:#88afff}
+.tree-dir svg:first-child{color:#a7b5cf}
+.tree-dir[aria-expanded=true] svg:first-child{transform:rotate(90deg)}
+.tree-dir[aria-expanded=true] svg:nth-child(2),.tree-dir[aria-expanded=false] svg:nth-child(3){display:none}
+#fileTree .tree-file{padding-left:20px}
+.tree-file svg:first-child{color:#91b6ff}
+.tree-file.template svg{color:#86dcbf}
+.tree-file.config svg{color:#eac48b}
+.tree-file svg:last-child{margin-left:auto;color:#a6bad7}
+#filePath{
+ flex:none;justify-content:flex-start;gap:3px;flex-wrap:wrap;font:500 12px/1.4 var(--mono);color:#a6b8d5;
+ padding:7px 14px;white-space:normal;overflow-wrap:anywhere;background:#161f30;border-bottom:1px solid var(--rim);outline-offset:-2px
+}
+#filePath svg{color:#6981a5}
+#filePath span:last-child{color:#e2ebfb}
+#filePath:hover{background:#20314a;color:#c5d8ff}
+.tree-help{
+ position:fixed;z-index:13;width:368px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ background:#202d44;color:#e0e9fb;border:1px solid #455d82;border-radius:12px;padding:14px 16px;
+ box-shadow:0 12px 36px #060f2455,0 2px 6px #060f2426;font:14px/1.48 Inter,Arial,sans-serif;
+ overflow-wrap:anywhere;color-scheme:dark
+}
+.tree-help-path{font:500 12px/1.45 var(--mono);color:#aac9ff}
+.tree-help strong{display:block;color:white;font-size:16px;line-height:1.35;margin:6px 0}
+.tree-help code{display:block;margin-top:10px;padding:7px 10px;border-radius:6px;background:#131d30;color:#95ead1;font:13px/1.45 var(--mono)}
+@media(max-width:440px),(max-height:520px){
+ .tree-help{font-size:13px;padding:10px 12px}
+ .tree-help strong{font-size:15px}
+}
+@container(max-width:455px){
+ #filePath{font-size:11px;padding:6px 9px;gap:1px}
+}

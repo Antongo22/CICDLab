@@ -34,23 +34,39 @@
       <div class="eyebrow"><span id="num"></span><span id="duration"></span></div>
       <h1 id="title"></h1>
     </div>
-    <div id="tabs"></div>
+    <div class="lesson-nav">
+      <div id="tabs"></div>
+      <button id="lessonSlides" class="secondary" aria-label="Презентация урока" title="Открыть презентацию урока с первого слайда"></button>
+    </div>
     <section id="reading" class="reading"></section>
     <footer><button id="previous" class="icon" title="Предыдущий урок" aria-label="Предыдущий урок"></button><span id="pager"></span><button id="next"></button></footer>
   </article>
   <div id="handle" aria-label="Ширина панелей" role="separator" aria-orientation="vertical"></div>
   <section id="ide">
     <div class="titlebar">
-      <div id="fileTabs"></div>
+      <button id="filePicker" aria-expanded="false" aria-controls="fileMenu" title="Дерево файлов" hidden></button>
+      <div id="fileTabs" role="group" aria-label="Вкладки редактора"></div>
       <button id="saved" title="Сохранить файлы"></button>
       <button id="reset" class="icon" title="Вернуть заготовку" aria-label="Вернуть заготовку"></button>
       <button id="expand" class="icon" title="Развернуть редактор" aria-label="Развернуть редактор"></button>
     </div>
-    <div id="editor"></div>
+    <div id="fileMenu" role="navigation" aria-label="Дерево файлов задания" hidden>
+      <div class="tree-head"><strong tabindex="0" data-path="CICDLab">CICDLab</strong><button class="icon" id="treeFold"></button></div>
+      <div id="fileTree"></div>
+    </div>
+    <div class="source">
+      <button id="filePath" aria-controls="fileMenu" title="Показать в дереве файлов"></button>
+      <div id="refBar" hidden>
+       <div class="ref-heading"><strong id="refMode">Только чтение</strong><button id="backToWork"></button></div>
+       <p id="refDescription"></p>
+      </div>
+      <div id="editor"></div>
+    </div>
     <div class="actions">
       <button id="run" class="primary"></button>
       <button id="check"></button>
       <button id="extra" class="icon" aria-label="Другие действия" title="Другие действия"></button>
+      <span id="selectionTip">Наведи на переменную<br>Выдели слово для справки</span>
       <span class="type" id="type"></span>
       <div id="extras" hidden></div>
     </div>

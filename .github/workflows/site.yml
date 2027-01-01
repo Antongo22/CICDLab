@@ -57,5 +57,6 @@ jobs:
           python-version: "3.13"
       - run: ./lab doctor
       - run: .venv/bin/python tools/test_lab.py
+      - run: .venv/bin/python tools/record_examples.py --check
       - run: npm ci && npm run build && npm test
         working-directory: web

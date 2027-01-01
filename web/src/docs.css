@@ -181,3 +181,89 @@ body.docs-open{overflow:hidden}
  .presenting .syntax-table .d-table :is(td,th){padding:6px 12px}
  .presenting .syntax-table table{font-size:clamp(15px,2.24dvh,18px)}
 }
+/* Lesson numbers match the editor. Reference topics keep a book icon. */
+.d-context{display:flex;align-items:center;gap:14px;min-width:0;max-width:100%}
+#docTopic{min-width:0;overflow-wrap:anywhere}
+#docLessons{font-size:13px;font-weight:600;gap:7px;padding:7px 11px;background:var(--light);color:var(--blue)}
+#docs #docLessons:hover{box-shadow:inset 0 0 0 1px var(--blue)}
+#docTopics [data-topic] span{white-space:nowrap;display:flex;align-items:center}
+#docTopics [data-topic]{gap:10px}
+#docPicker[open]{display:flex;flex-direction:column;max-height:88dvh;margin:max(6dvh,50dvh - 387px) auto auto}
+#docPicker label{display:flex;align-items:center;gap:9px;color:var(--muted);background:var(--hover);border:1px solid var(--border);border-radius:8px;margin:16px 20px 10px;padding:10px 12px}
+#docPicker label:focus-within{border-color:var(--blue)}
+#docPicker input{border:0;background:none;color:var(--fg);font:inherit;width:100%;min-width:0;outline:none}
+#docPicker p{margin:12px 24px 24px;line-height:1.55;color:var(--ink)}
+.picker-list{overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 12px;scrollbar-width:thin}
+#docPicker .picker-list button{display:grid;width:100%;grid-template-columns:auto 1fr auto auto;text-align:left;white-space:normal;padding:12px;gap:8px 14px}
+.picker-list span,.picker-list small{font:500 12px/1.45 var(--mono);color:var(--muted)}
+.picker-list small{color:var(--ink)}
+.picker-list b{font-weight:600}
+.picker-list svg{color:var(--blue)}
+.picker-list [aria-current=page]{background:var(--light);color:var(--blue)}
+.picker-list [aria-current=page] span{color:inherit}
+@media(max-width:640px){
+ .d-context{gap:9px}
+ #docTopic{gap:7px}
+ #docTopic span{padding-right:7px}
+ #docLessons{font-size:12px;padding:8px}
+ #docLessons svg{display:none}
+ #docPicker .modalHead{padding:10px 15px}
+ #docPicker label{margin:12px 12px 4px;padding-inline:8px}
+ #docPicker .picker-list button{grid-template-columns:auto minmax(0,1fr) auto;gap:5px 10px;padding:10px 7px}
+ .picker-list small{grid-row:2;grid-column:2/-1;overflow-wrap:anywhere}
+ .picker-list svg{grid-row:1;grid-column:3}
+}
+
+.d-context{flex-shrink:0}
+#docTopic{max-width:24vw}
+@media(min-width:1051px) and (max-width:1420px){
+ #docs:not(.presenting) .d-top{flex-wrap:wrap;gap:3px;padding-block:6px}
+ #docs:not(.presenting) #docTopic{max-width:55vw}
+}
+@media(max-width:1220px){.d-top{flex-wrap:wrap;gap:4px;padding-block:4px}#docTopic{max-width:60vw}}
+
+/* Keep the YAML in view while the selected part or row changes. */
+.d-slide.code-focus{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:10px 2cqw;align-content:center;padding:1.6cqw}
+.code-focus .d-copy>:not(.linked-code){position:absolute;clip-path:inset(100%);height:0;width:0;overflow:hidden;margin:0}
+.code-focus .syntax-controls{grid-column:1/-1}
+.syntax-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.syntax-controls .syntax-parts{margin:0;gap:5px}
+.syntax-controls .syntax-parts button{font-size:clamp(12px,1.15cqw,20px);padding-inline:9px;height:32px}
+.part-count{font:500 13px var(--mono);color:var(--ink);padding:0 3px}
+#syntaxBody{padding-top:16px}
+.linked-code .d-code pre{position:relative;max-height:42dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:.65em 0;line-height:1.44;font-size:clamp(13px,1.31cqw,23px)}
+.linked-code .v-line::before{content:attr(data-src)}
+.syntax-table tr:focus-visible,.syntax-table .linked-row{background:var(--light);outline:2px solid var(--blue);outline-offset:-2px}
+.syntax-table tr:has(td){cursor:help}
+.linked-code .d-caption,#lessonView .d-caption{justify-content:space-between;padding:3px 8px 3px 14px;overflow-wrap:anywhere}
+#lessonView{width:950px;max-width:94vw;max-height:92dvh}
+#lessonView[open]{display:flex;flex-direction:column}
+#lessonView .modalHead{flex-wrap:wrap;gap:8px}
+.view-body{padding:18px 22px;display:grid;min-height:0;gap:12px;overflow:auto;overscroll-behavior:contain;container-type:inline-size}
+.view-body p,.view-body small{margin:0;line-height:1.5;color:var(--ink)}
+.view-body>:is(div,select){min-width:0}
+.view-body select{background:var(--paper);color:var(--ink);border:1px solid var(--border);padding:8px 12px;border-radius:8px;font:inherit;width:100%}
+.view-body .reading{max-height:62dvh;padding:0 12px}
+.view-body summary{cursor:pointer;color:var(--blue)}
+#lessonView .d-code pre{padding:10px 16px;font-size:clamp(13px,1.7cqw,17px);max-height:46dvh;overflow:auto;white-space:pre-wrap;scrollbar-width:thin}
+#lessonView .d-caption{font-size:14px}
+@media(min-width:950px) and (max-height:820px){
+ .presenting .code-focus{padding:5px 1.2cqw;gap:6px 2cqw}
+ .presenting .linked-code .d-code pre{max-height:30dvh;font-size:clamp(13px,2.1dvh,17px)}
+ .presenting .code-focus .syntax-table .d-table :is(td,th){padding:5px 10px}
+ .presenting .code-focus .syntax-tabs{margin-bottom:5px}
+ .presenting #docPage:has(.code-focus) #docNotes p{font-size:16px;line-height:1.26}
+ .presenting #docPage:has(.code-focus) #docNotes{padding-block:7px;margin-bottom:6px}
+ .presenting #docPage:has(.code-focus) .d-quiz{row-gap:4px}
+ .presenting #docPage:has(.code-focus) #docAnswer{font-size:16px;line-height:1.32}
+}
+@container(max-width:735px){.d-slide.code-focus{grid-template-columns:minmax(0,1fr);padding:16px}.linked-code .d-code pre{max-height:36dvh}}
+@media(max-width:1680px){.d-shortcuts{display:none}}
+@media(max-width:1110px){#docOutput span,#docTheory span,#docTerms span{display:none}}
+@media(max-width:580px){.d-foot{flex-wrap:wrap;padding-block:5px}#lessonView .modalHead .v-choices{order:3}#docTheory,#docOutput{min-width:28px}.view-body{padding:10px}}
+@media(min-width:950px) and (max-height:820px){
+ .presenting #syntaxCode pre{font-size:15px;line-height:1.32;padding:8px 14px}
+ .presenting #syntaxCode .d-out{padding-top:6px}
+ .presenting .code-focus .syntax-table table{font-size:15.5px}
+ .presenting .code-focus .syntax-table .d-table :is(td,th){padding:4px 10px}
+}

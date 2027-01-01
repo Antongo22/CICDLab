@@ -2,6 +2,7 @@ import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
+import samples from './src/samples.json' with {type:'json'}
 import {syntax} from './src/syntax.js'
 import {terms} from './src/terms.js'
 import {experiments} from './src/experiments.js'
@@ -51,6 +52,19 @@ try {
   $('docReveal').click()
   checkReference(page)
   if(page.visual.type==='syntax'){
+   const sample=samples.lessons[page.lesson-1]
+   $('docOutput').click()
+   assert.equal(d.querySelector('.view-output pre').textContent,sample.log)
+   const select=d.querySelector('#lessonView select')
+   assert.equal(select.options.length,1+Object.keys(sample.files).length)
+   for(const [i,text] of Object.values(sample.files).entries()){
+    select.selectedIndex=i+1
+    select.onchange()
+    assert.equal(d.querySelector('.view-output pre').textContent,text)
+   }
+   d.querySelector('[data-view="theory"]').click()
+   assert.ok(d.querySelector('.view-body .reading').textContent.length>40)
+   $('closeView').click()
    const parts=syntax[page.lesson-1]
    const buttons=d.querySelectorAll('#docPage [data-part]')
    assert.equal(buttons.length,parts.length)
@@ -60,6 +74,11 @@ try {
     buttons[i].click()
     assert.equal(buttons[i].getAttribute('aria-pressed'),'true')
     assert.deepEqual(Array.from($('syntaxTable').querySelectorAll('td'),el=>el.textContent),p.rows.flat())
+    for(const row of $('syntaxTable').querySelectorAll('tr:has(td)')){
+     row.focus()
+     assert.ok(row.classList.contains('linked-row'))
+     assert.ok(d.querySelector('#docPage .linked-code .marked'))
+    }
     $('syntaxExample').click()
     assert.ok($('syntaxTable').hidden&&!$('syntaxCode').hidden)
     assert.deepEqual(Array.from($('syntaxCode').querySelectorAll('pre'),el=>el.textContent),[p.code,p.out])
