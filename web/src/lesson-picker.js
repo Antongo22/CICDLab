@@ -11,13 +11,13 @@ const terms={
  '05':'env, ROOM, verify, SHA-256',
  '06':'артефакты, upload-artifact, download-artifact',
  '07':'if, github.ref, workflow_dispatch',
- '08':'default, image, script',
- '09':'workflow, rules, CI_PIPELINE_SOURCE',
- '10':'stages, stage, порядок',
- '11':'parallel, matrix, образ, PY',
- '12':'variables, ROOM, переменные',
- '13':'needs, artifacts, paths, expire_in',
- '14':'when, manual, allow_failure',
+ '08':'pull_request, branches, цель PR',
+ '09':'push, branches, release/*',
+ '10':'if, github.event_name, build',
+ '11':'strategy, matrix, max-parallel',
+ '12':'upload-artifact, retention-days',
+ '13':'workflow_dispatch, env, ROOM',
+ '14':'needs, preview, staging',
  '15':'откат, staging, release, HTTP, FAULT'
 }
 
@@ -52,11 +52,6 @@ export function setupLessonPicker({root,icon,esc,course,num,choose}){
   const words=query.split(/\s+/)
   for(const row of rows){
    const text=normalize(row.textContent+' '+row.dataset.terms)
-   const platform=normalize(row.querySelector('strong').textContent)
-   if(query==='github'||query==='gitlab'){
-    row.hidden=!platform.includes(query)
-    continue
-   }
    row.hidden=/^\d+$/.test(query)?+row.dataset.openLesson!==+query:!words.every(word=>text.includes(word))
   }
   dialog.querySelector('p').hidden=rows.some(row=>!row.hidden)

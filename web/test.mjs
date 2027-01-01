@@ -33,7 +33,7 @@ w.fetch=async (path,options)=>{
   result={id:'job',action:req.action,lesson:id,output:'ok: [localhost]',code:0}
   if(req.action==='check'){
    passed=[id]
-   result.output='▶ GitHub · push · main\n  test ← старт · run\n✓ test OK\n✓ Урок 01 зачтён\n\nДля сравнения · GitLab CI/CD\n▶ GitLab · push · main\n  test ← старт · run\n✓ test OK'
+   result.output='▶ GitHub Actions · push · main\n  test ← старт · run\n✓ test OK\n✓ Урок 01 зачтён'
   }
   break
  case '/api/outputs':result={};break
@@ -54,20 +54,9 @@ try {
  $('check').click()
  await delay(15)
  assert.equal(runs,2)
- assert.ok(!$('modal').open&&$('compare'))
- assert.match($('output').textContent,/✓ GitLab CI\/CD/)
- $('compare').click()
- assert.ok($('modal').open)
- assert.equal(d.querySelectorAll('.job-list span').length,2)
+ assert.ok(!$('modal').open&&$('continue'))
+ assert.match($('output').textContent,/✓ test OK/)
  assert.equal(solutions.length,0)
- $('compareYaml').click()
- await delay(15)
- assert.deepEqual(solutions.splice(0),['08'])
- assert.equal($('pairedYaml').querySelector('code').textContent,files('solutions','08')['.gitlab-ci.yml'])
- $('close').click()
- $('compare').click()
- assert.ok($('modal').open)
- $('close').click()
  assert.equal($('count').textContent,'1 / 15')
  for(let i=0;i<15;i++){
   d.querySelectorAll('button.lesson')[i].click()
@@ -84,7 +73,7 @@ try {
    assert.ok(lesson.includes(key)&&lesson.includes(meaning),key)
    assert.ok($('reading').textContent.includes(key),key)
   }
-  if(i===0||i===7)assert.equal(d.querySelectorAll('.guide-commands tr').length,5)
+  if(i===0)assert.equal(d.querySelectorAll('.guide-commands tr').length,5)
   assert.ok(sample.log.split('\n').some(line=>line.trim()===guide.evidence),guide.evidence)
   const snippets=excerpts(guide,sample.yaml).map(part=>part.text)
   assert.deepEqual(Array.from(d.querySelectorAll('.guide-section .yaml-box code'),el=>el.textContent),snippets)
@@ -107,8 +96,8 @@ try {
   assert.equal(d.querySelectorAll('#fileTree [data-file]').length,editable.length*2+2)
   assert.equal(d.querySelectorAll('#fileTree [data-path]:not([aria-describedby])').length,0)
   const current=d.querySelector('#fileTabs .active').title
-  const example=i<7?'GitHub Actions':'GitLab CI/CD'
-  const platform=i===14?'GitHub + GitLab':example
+  const example='GitHub Actions',platform=example
+  assert.deepEqual(editable,['site.yml'])
   assert.equal($('platform').textContent,platform)
   d.querySelector(`[data-file="examples/mini/${String(i+1).padStart(2,'0')}.yml"]`).click()
   assert.equal(d.querySelector('.file-platform').textContent,example)
@@ -126,8 +115,7 @@ try {
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
-   const label=name.endsWith('.py')?'Python · обе платформы':name.startsWith('examples/')?example:
-    name.endsWith('site.yml')?'GitHub Actions':'GitLab CI/CD'
+   const label=name.endsWith('.py')?'Python · GitHub Actions':example
    assert.equal(d.querySelector('.file-platform').textContent,label,name)
   }
   for(const [id,key] of [['docExample',4],['docTry',7],['docMistake',5],['docSyntax',3]]){
@@ -163,19 +151,13 @@ try {
   assert.equal(solutions[i],id)
   assert.ok($('modal').open&&$('demo'))
   const expected=files('solutions',id)
-  const names=i===14?['site.yml','.gitlab-ci.yml']:Object.keys(expected)
+  const names=['site.yml']
   assert.deepEqual(Array.from(d.querySelectorAll('[data-panel]'),panel=>panel.dataset.panel),names)
   assert.ok(d.querySelector('.change [data-jump]'))
   if(i===0){
    assert.equal(d.querySelector('.removed mark').textContent,'lint')
    assert.equal(d.querySelector('.added mark').textContent,'test')
    assert.equal(d.querySelector('[data-jump]').dataset.jump,'10')
-  }
-  if(i===14){
-   d.querySelector('[data-solution=".gitlab-ci.yml"]').click()
-   const panel=d.querySelector('[data-panel]:not([hidden])')
-   assert.equal(panel.dataset.panel,'.gitlab-ci.yml')
-   assert.ok([...panel.querySelectorAll('.added mark')].some(el=>el.textContent==='true'))
   }
   assert.deepEqual(Array.from(d.querySelectorAll('#modalBody pre code'),el=>el.textContent),names.map(name=>expected[name]))
   $('close').click()

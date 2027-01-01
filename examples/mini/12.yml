@@ -1,8 +1,15 @@
-default:
-  image: python:3.13-slim
-variables:
-  ROOM: "412"
-build:
-  script:
-    - python ci.py build
-    - python ci.py verify
+name: Campus
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: dist/
+          retention-days: 2

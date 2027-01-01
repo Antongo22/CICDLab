@@ -1,9 +1,12 @@
-default:
-  image: python:3.13-slim
-workflow:
-  rules:
-    - if: >-
-        $CI_PIPELINE_SOURCE == "push" &&
-        $CI_COMMIT_BRANCH == "release"
-lint:
-  script: python ci.py lint
+name: Campus
+on:
+  push:
+    branches: ["demo/*"]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py lint

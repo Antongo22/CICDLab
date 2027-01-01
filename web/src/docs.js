@@ -172,18 +172,17 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  function defaultPart(page){
   const step=Number($('docPage').querySelector('[data-frame][aria-pressed=true]')?.dataset.frame)+1
   if(page.visual.type==='walk' && page.id==='01')return step<=6?'Сценарий':'Шаги'
-  if(page.visual.type==='walk' && page.id==='08')return step<=2?'Образ':'Команда'
+  if(page.lesson>=8&&page.lesson<=14)return page.key===6?'Журнал':page.key===7?'Параметры':'Workflow'
   if(page.visual.type==='walk'){
    const byLine={
     4:step>3?'Подстановка':'Матрица',5:'Файлы',6:'Получение',7:step===6?'Кнопка':'Условие',
-    9:step>2?'Сравнения':'Правило',10:step>1?'Участники':'Порядок',11:step>4?'Тег':'Копии',
-    12:step>2?'Две команды':'Значение',13:'Получить',15:step>2?'Откат':'Выпуск'
+    15:step>2?'Откат':'Выпуск'
    }
    return byLine[page.lesson]
   }
-  if(page.key===2)return ({4:'Подстановка',7:'Кнопка',8:'Команда',11:'Тег',15:'Выпуск'})[page.lesson]
+  if(page.key===2)return ({4:'Подстановка',7:'Кнопка',15:'Выпуск'})[page.lesson]
   if(page.key===6)return 'Журнал'
-  if(page.key===7)return ({2:'Запуск',4:'Подстановка',6:'Получение',7:'Кнопка',9:'Источники',11:'Тег',13:'Получить',14:'Кнопка',15:'Сбой'})[page.lesson]
+  if(page.key===7)return ({2:'Запуск',4:'Подстановка',6:'Получение',7:'Кнопка',15:'Сбой'})[page.lesson]
  }
  function visual(v){
   if(v.type==='syntax')return `<div class="v-choices syntax-tabs">
@@ -221,8 +220,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
    el.setAttribute('aria-current',active?'page':'false')
   }
   const group=full.filter(p=>p.id===item.id)
-  $('docPlatform').textContent=/^\d+$/.test(item.id)?lessonPlatform(item.lesson):
-   item.id==='project'&&item.key>=3?lessonPlatform(1):''
+  $('docPlatform').textContent=lessonPlatform(item.lesson)
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
    `<span>${/^\d+$/.test(item.id)?'Урок '+item.id:'Тема'}</span> ${esc(chapter().title)}`
   $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${item.interval}</span>
@@ -306,7 +304,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   const label=lesson?'К практике '+num(lesson):'Итоги курса'
   $('docPractice').querySelector('span').textContent=label
   $('docPractice').setAttribute('aria-label',label)
-  document.title=item.title+' · CICDLab'
+  document.title=item.title+' · GitHub Actions · CICDLab'
   updateAnswer()
   updateNotes()
   $('docScroll').scrollTop=0
@@ -361,7 +359,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   show=false
   document.body.classList.remove('docs-open')
   for(const el of document.querySelectorAll('body > header,body > main,body > aside'))el.inert=false
-  document.title=course[current()-1][0]+' · CICDLab'
+  document.title=course[current()-1][0]+' · GitHub Actions · CICDLab'
   returnTo?.focus({preventScroll:true})
  }
  function exit(practice,lesson=practiceNumber()){

@@ -1,16 +1,12 @@
-default:
-  image: python:3.13-slim
-stages: [package, deploy]
-build:
-  stage: package
-  script: python ci.py build
-  artifacts:
-    paths: [dist/]
-    expire_in: 2 days
-preview:
-  stage: deploy
-  needs:
-    - job: build
-      artifacts: true
-  script:
-    - python ci.py verify
+name: Campus
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  ROOM: "412"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py build

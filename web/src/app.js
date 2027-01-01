@@ -1,7 +1,6 @@
 import {workshop,bindWorkshop} from './workshop.js'
 import {solutionView} from './solution.js'
 import {lessonPlatform,examplePlatform,workFiles} from './platform.js'
-import {comparison,comparisonBody} from './comparison.js'
 import {formatCode} from './format-code.js'
 import './style.css'
 import {setupEditorFiles} from './editor-files.js'
@@ -98,7 +97,7 @@ const highlight=HighlightStyle.define([
 function marks(view){
  const ranges=[]
  for(const {from,to} of view.visibleRanges){
-  for(const match of view.state.sliceDoc(from,to).matchAll(/#.*|\$\{\{\s*matrix\.py\s*\}\}|\$\{PY\}|\$CI_(?:PIPELINE_SOURCE|COMMIT_BRANCH)|github\.(?:ref|event_name)|\bROOM\b|==|&&|@v\d+/g)){
+  for(const match of view.state.sliceDoc(from,to).matchAll(/#.*|\$\{\{\s*matrix\.py\s*\}\}|github\.(?:ref|event_name)|\bROOM\b|==|&&|@v\d+/g)){
    if(match[0].startsWith('#'))continue
    const start=from+match.index
    ranges.push(Decoration.mark({class:'ci-expression'}).range(start,start+match[0].length))
@@ -134,11 +133,7 @@ function stateFor(name){
   EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,'aria-describedby':ref?'refMode refDescription selectionTip':'selectionTip',spellcheck:'false'}),
   EditorView.updateListener.of(u=>{
    if(ref||!u.docChanged)return
-   if(lab.comparison){
-    delete lab.comparison
-    finalMessage=''
-    paintOutput()
-   }
+   if(finalMessage){finalMessage='';paintOutput()}
    delete lab.observations
    lab.files[name]=u.state.doc.toString()
    updateSaved()
@@ -199,7 +194,7 @@ function renderNav(){
  $('fill').style.width=progress.length/15*100+'%'
  html('course',course.map(([label],i)=>{
   const done=progress.includes(num(i+1))
-  const heading=[0,7,14].includes(i)?lessonPlatform(i+1):''
+  const heading=({0:'GitHub Actions · Основы',7:'GitHub Actions · Практика',14:'GitHub Actions · Финал'})[i]
   return (heading?`<h3>${heading}</h3>`:'')+`<button class="lesson ${n===i+1?'active':''} ${done?'done':''}" aria-current="${n===i+1?'step':'false'}">
     <i>${done?icon(Check,12):n===i+1?icon(Play,9):''}</i><span>${num(i+1)}</span>${label}</button>`
  }).join(''))
@@ -289,7 +284,7 @@ async function showAnswer(event){
 }
 function present(){
  const [title,mins]=course[n-1]
- document.title=title+' · CICDLab'
+ document.title=title+' · GitHub Actions · CICDLab'
  $('title').textContent=title
  $('solution').hidden=!lab.hasSolution
  $('num').textContent='Урок '+num(n)
@@ -339,7 +334,7 @@ function refreshMenu(){
  ].map(([svg,text,id])=>`<button id="opt-${id}">${svg}${text}</button>`).join(''))
  click('opt-plan',()=>start('plan'))
  click('opt-params',()=>{
-  modal('Параметры запуска','<p>По одному параметру на строку в формате имя=значение. Очисти поле для исходного сценария. Параметры влияют только на запуск и план до смены урока.</p><p><code>event</code> — push (отправка), request (запрос на слияние) или manual (новый запуск из интерфейса)<br><code>branch</code> — имя ветки, для запроса GitHub укажи цель, например main<br><code>approve</code> — 0 (ожидание) или 1 (подтвердить задание GitLab)<br><code>fault=1</code> — сбой при выпуске</p><textarea id="vars" spellcheck="false" rows="6" placeholder="event=push&#10;branch=main"></textarea><button class="primary" id="setVars">Применить</button>')
+  modal('Параметры запуска','<p>По одному параметру на строку в формате имя=значение. Очисти поле для исходного сценария. Параметры влияют только на запуск и план до смены урока.</p><p><code>event</code> — push (отправка), request (запрос на слияние) или manual (новый запуск из интерфейса)<br><code>branch</code> — имя ветки, для запроса GitHub укажи цель, например main<br><code>fault=1</code> — сбой при выпуске</p><textarea id="vars" spellcheck="false" rows="6" placeholder="event=push&#10;branch=main"></textarea><button class="primary" id="setVars">Применить</button>')
   $('vars').value=Object.entries(params).map(([k,v])=>k+'='+v).join('\n')
   click('setVars',()=>{
    const entries=$('vars').value.split('\n').filter(l=>l.trim()).map(line=>line.trim().match(/^([a-zA-Z_]\w*)=(.*)$/))
@@ -377,30 +372,7 @@ function paintOutput(){
  `<div class="prompt"><span>❯</span> ${busy?'Выполняется…':'Готов к запуску · '+lessonPlatform(n)} <b></b></div>`)
  html('result',finalMessage)
  if($('continue'))click('continue',nextLesson)
- if($('compare'))click('compare',showComparison)
  if(!consoleMode)$('console').scrollTop=$('console').scrollHeight
-}
-function showComparison(){
- const result=lab.comparison
- modal('Урок '+num(n)+' зачтён · Сравнение запусков',comparisonBody(n,result,{esc,codebox}))
- const button=$('compareYaml'),container=$('pairedYaml')
- click('compareYaml',async()=>{
-  if(!container.childElementCount){
-   button.disabled=true
-   try{
-    const files=n===15?lab.files:await api('solution',{lesson:num(n+7)})
-    container.innerHTML=yamlBox(files['.gitlab-ci.yml'])
-    enhance(container)
-   }finally{button.disabled=false}
-  }
-  container.hidden=!container.hidden
-  button.textContent=(container.hidden?'Показать':'Скрыть')+' .gitlab-ci.yml'
-  button.setAttribute('aria-expanded',String(!container.hidden))
-  if(!container.hidden)button.scrollIntoView?.({block:'start'})
- })
- const complete=progress.length===15
- if(complete)$('compareNext').textContent='К итогам →'
- click('compareNext',()=>{close();return complete?showSubmission():nextLesson()})
 }
 function buttons(){
  html('run',busy?icon(Square,15)+'Остановить':icon(Play,16)+'Запустить')
@@ -422,7 +394,6 @@ async function start(action,existing=null,runParams=params){
  if(busy||loading||!lab)return
  selectionHelp.dismiss(editor)
  if(action==='run')delete lab.observations
- delete lab.comparison
  busy=true;buttons()
  displayConsole(0)
  lastOutput='';finalMessage='';paintOutput()
@@ -432,9 +403,7 @@ async function start(action,existing=null,runParams=params){
   buttons()
   const cmd='./lab '+action+' '+n+(['run','plan'].includes(action)?Object.entries(runParams).map(([k,v])=>` -e ${k}=${v}`).join(''):'')
   do{
-   // Keep the GitHub check visible. The second log stays available in the comparison.
-   const output=action==='check'&&n<=7&&!job.output.includes('✗')?
-    job.output.split('\nДля сравнения · GitLab CI/CD')[0].trimEnd():job.output
+   const output=job.output
    lastOutput=`❯ ${cmd}\n${output}`
    paintOutput()
    if(job.code!==null)break
@@ -444,16 +413,7 @@ async function start(action,existing=null,runParams=params){
   const success=job.code===0
   if(action==='run'&&success&&!existing)lab.observations=observeRun(job.output)
   const passed=success&&action==='check'
-  if(passed)lab.comparison=comparison(n,job.output)
-  const compare=lab.comparison?'<button id="compare">Сравнить с GitLab</button>':''
-  if(lab.comparison&&n<=7){
-   const summary=lab.comparison.platforms.map((run,i)=>{
-    const label=i===0?'GitHub Actions':'GitLab CI/CD'
-    return '✓ '+label+' · '+(run.results.length?run.results:run.jobs).join(' · ')
-   })
-   lastOutput+='\n'+summary.join('\n')
-  }
-  finalMessage=`<div class="finish ${success?'green':'red'}">${icon(success?CircleCheck:CircleAlert,16)}${success?(action==='check'?'Урок пройден':labels[action]+' • готово'):(job.code<0?'Остановлено':'Проверь вывод выше')}${compare}${passed?'<button id="continue">Дальше →</button>':''}</div>`
+  finalMessage=`<div class="finish ${success?'green':'red'}">${icon(success?CircleCheck:CircleAlert,16)}${success?(action==='check'?'Урок пройден · GitHub Actions':labels[action]+' • готово'):(job.code<0?'Остановлено':'Проверь вывод выше')}${passed?'<button id="continue">Дальше →</button>':''}</div>`
   await sync()
   lab.outputs=await api('outputs',{lesson:num(n)})
   if(consoleMode)displayConsole(consoleMode)
@@ -493,8 +453,8 @@ function handinDialog(){
    <label>Имя и фамилия<input id="studentName" autocomplete="off" maxlength="45" placeholder="Введи имя и фамилию"></label>
    <label>Группа<input id="studentGroup" autocomplete="off" maxlength="18" placeholder="Номер группы"></label>
   </div>`:''}
-  <div class="scoreGrid"><div><b>GitHub Actions</b>${rows.slice(0,7).join('')}</div>
-  <div><b>GitLab и итоговый проект</b>${rows.slice(7).join('')}</div></div>
+  <div class="scoreGrid"><div><b>GitHub Actions · Основы</b>${rows.slice(0,7).join('')}</div>
+  <div><b>GitHub Actions · Практика</b>${rows.slice(7).join('')}</div></div>
   ${done?`<div class="scoreFoot">Впиши имя и группу и сделай скриншот этого окна для сдачи.</div>`:
   `<button class="primary" id="missing">К уроку ${missing[0].id} ${icon(ArrowRight,16)}</button>`}
  </div>`)
@@ -507,10 +467,10 @@ function handinDialog(){
  }else click('missing',()=>{close();go(+missing[0].id)})
 }
 function showEnv(){
- modal('Среда выполнения',`<h3>${icon(Monitor)} Локальная модель CI/CD</h3>
- <p>Тренажёр читает учебное подмножество YAML. События, матрица версий, образы и подтверждения моделируются. Задания выполняются по очереди одним установленным Python.</p>
+ modal('Среда выполнения',`<h3>${icon(Monitor)} Локальная модель GitHub Actions</h3>
+ <p>Тренажёр читает учебное подмножество YAML. События, матрица версий, лимит параллельности и срок хранения моделируются. Задания выполняются по очереди одним установленным Python.</p>
  <p>Команды проекта из examples/intro/ci.py действительно выполняют тесты, собирают сайт и проверяют его по HTTP. У каждой job своя папка. Внешней публикации нет.</p>
- <p>Для запуска на платформах открой инструкцию examples/intro/README.md в репозитории курса.</p>`)
+ <p>Для запуска в GitHub Actions открой инструкцию examples/intro/README.md в репозитории курса.</p>`)
 }
 function theme(dark){
  document.body.classList.toggle('dark',dark);html('theme',icon(dark?Sun:Moon,19))
@@ -527,7 +487,7 @@ buttons()
 click('theme',()=>theme(!document.body.classList.contains('dark')))
 click('menu',()=>document.body.classList.toggle(innerWidth<=1100?'drawer':'folded'))
 click('shade',()=>document.body.classList.remove('drawer'))
-click('guide',async()=>modal('Справочник CI/CD',md.render((await api('guide')).text.split('\n').slice(4).join('\n'))))
+click('guide',async()=>modal('Справочник CI/CD · GitHub Actions',md.render((await api('guide')).text.split('\n').slice(4).join('\n'))))
 html('submit',icon(CheckCheck,18)+'Итоги курса')
 click('submit',showSubmission)
 click('env',showEnv)

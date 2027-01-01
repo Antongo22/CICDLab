@@ -20,7 +20,7 @@ export function workshop({n,lab,task,links,esc,codebox,yamlBox}){
   <section class="guide-section">
    <p class="summary">${esc(task.goal)}</p>
    <p>${esc(g.why)}</p>
-   <h2>${n===1||n===8?'Что умеет ci.py':'Инструменты урока'}</h2>
+   <h2>${n===1?'Что умеет ci.py':'Инструменты урока'}</h2>
    ${g.details?`<table class="guide-commands" aria-label="Команды ci.py"><tbody>${g.tools.map(([command,effect])=>
     `<tr><th scope="row"><code>${esc(command)}</code></th><td>${esc(effect)}</td></tr>`).join('')}</tbody></table>
     <details><summary>Что делает каждая команда</summary>${table(g.details)}</details>`:table(g.tools)}

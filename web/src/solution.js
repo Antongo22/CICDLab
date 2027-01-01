@@ -81,7 +81,7 @@ export function solutionView({n,files,work,active,esc,yamlBox}){
   ${names.length>1?`<div class="solution-files">${tabs}</div>`:`<strong>${filePlatform(active)} · ${esc(active)}</strong>`}
   ${panels}
   <div class="solution-actions"><button class="primary" id="editWork">К своему коду</button>
-   <button class="secondary" id="demo">${names.length>1?'Запустить оба эталона':'Запустить эталон'}</button>
+   <button class="secondary" id="demo">Запустить эталон</button>
   </div>
   <small>Эталон запускается в отдельной папке. Твои файлы сохранятся без изменений.</small>
  </div>`

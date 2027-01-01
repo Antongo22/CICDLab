@@ -13,13 +13,13 @@ export const bash=[
  ['export ROOM=412\npython3 ci.py build\npython3 ci.py verify','export передаёт переменную обеим командам. В GitHub то же значение задаётся в env.'],
  ['python3 ci.py build && cp -R dist report','cp с параметром -R копирует каталог с файлами. Между разными машинами вместо локальной копии нужен архив артефактов.'],
  ['event=manual\nbranch=release\nif [ "$event" = manual ] && [ "$branch" = release ]; then\n  echo "Выпуск разрешён"\nfi','И событие, и ветка должны совпасть. В GitHub имя события workflow_dispatch, а ветка указана полной ссылкой.'],
- ['python3 ci.py lint','В терминале Python уже должен быть установлен. В GitLab образ image предоставляет его до script.'],
- ['source_name=push\nbranch=release\nif [ "$source_name" = push ] && [ "$branch" = release ]; then\n  echo "Создать запуск"\nfi','Две проверки соединены знаками &&. В GitLab источник и ветку передаёт платформа.'],
- ['python3 ci.py lint && python3 ci.py build','Здесь две команды. В GitLab в стадии check может быть несколько заданий. Обычно должны пройти все.'],
- ['for PY in 3.13 3.14; do\n  echo "python:${PY}-slim"\ndone','Скобки отделяют переменную от постоянного окончания. Цикл покажет два имени, но не скачает образы.'],
- ['ROOM=412 python3 ci.py build\nROOM=412 python3 ci.py verify','Назначение перед командой действует один раз. В GitLab общее значение variables доступно обеим командам.'],
- ['python3 ci.py build && test -f dist/index.html && echo "Файл есть"','test с флагом -f проверяет наличие обычного файла. В отдельной job файл появится только после передачи результата.'],
- ['read -r answer\nif [ "$answer" = yes ]; then\n  echo "Подтверждено"\nfi','read ждёт строку ответа, -r сохраняет обратные косые черты. В GitLab кнопка manual позволяет дождаться решения без занятого исполнителя.'],
+ ['base=release\nif [ "$base" = release ]; then echo "PR"; fi','Сравниваем целевую ветку. В GitHub это делает branches под pull_request.'],
+ ['branch=demo/v1\n[[ $branch =~ ^demo/[^/]+$ ]] && echo "Подходит"','В Bash проверяем начало, один сегмент без слеша и конец строки. В GitHub Actions используется шаблон demo/*.'],
+ ['event=push\nif [ "$event" = push ]; then python3 ci.py build; fi','Условие касается только команды внутри if. В workflow такое условие можно поставить на целое задание.'],
+ ['for py in 3.13 3.14; do echo "Проверка $py"; done','Цикл печатает по одному значению за раз. На GitHub max-parallel ограничивает число одновременно работающих копий.'],
+ ['python3 ci.py build && ls dist','Список локальных файлов показывает содержимое будущего архива. Срок хранения задаёт действие GitHub Actions.'],
+ ['ROOM=412 python3 ci.py build','Значение перед командой действует один раз. В workflow общий env передаёт номер всем шагам.'],
+ ['python3 ci.py build && python3 ci.py verify && python3 ci.py release','В Bash следующая команда ждёт успеха предыдущей. Между заданиями GitHub это выражают через needs и передачу архива.'],
  ['ROOM=412 python3 ci.py build\nROOM=412 python3 ci.py release\nROOM=507 python3 ci.py build\nROOM=507 FAULT=1 python3 ci.py release\necho "Код $?"\ncat staging/index.html','После ошибки $? содержит код 1. cat покажет прежнюю страницу 412. Выполняй команды по одной.']
 ]
 export function setupLessonView({root,icon,esc,formatCode}){

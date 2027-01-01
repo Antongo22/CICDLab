@@ -1,8 +1,17 @@
-default:
-  image: python:3.13-slim
-lint:
-  parallel:
-    matrix:
-      - PY: ["3.13", "3.14"]
-  image: python:${PY}-slim
-  script: python ci.py lint
+name: Campus
+on: push
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 2
+      matrix:
+        py: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.py }}
+      - run: python ci.py lint

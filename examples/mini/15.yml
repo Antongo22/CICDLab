@@ -1,8 +1,13 @@
-default:
-  image: python:3.13-slim
-variables:
+name: Campus
+on: push
+permissions:
+  contents: read
+env:
   ROOM: "412"
-build:
-  script:
-    - python ci.py build
-    - python ci.py release
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py build
+      - run: python ci.py release

@@ -1,9 +1,16 @@
-default:
-  image: python:3.13-slim
-stages: [check, package]
-lint:
-  stage: check
-  script: python ci.py lint
-build:
-  stage: package
-  script: python ci.py build
+name: Campus
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py test
+  lint:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v7
+      - run: python ci.py lint

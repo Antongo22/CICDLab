@@ -1,3 +1,4 @@
+import {advanced} from './src/advanced.js'
 import {filePlatform,examplePlatform} from './src/platform.js'
 // Regenerate the standalone lessons from the same material used by the slides.
 // Reads only public templates. Never consult work/ or saved progress.
@@ -19,11 +20,9 @@ const read=path=>readFileSync(path,'utf8').trimEnd()
 const lines=(...rows)=>rows.filter(Boolean).join('\n\n')
 const indent=(text,n)=>text.split('\n').map(l=>' '.repeat(n)+l).join('\n')
 const gh='name: Status\non: push\npermissions:\n  contents: read\njobs:\n'
-const gl='default:\n  image: python:3.13-slim\n'
 const checkout='    - uses: actions/checkout@v7\n'
 const job=(name,action=name)=>`${name}:\n  runs-on: ubuntu-latest\n  steps:\n${checkout}    - run: python ci.py ${action}`
 const build=job('build')
-const pushRelease=`workflow:\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == "push"'`
 function example(n,t){
  switch(n){
   case 1:return t.code
@@ -34,17 +33,11 @@ function example(n,t){
   case 6:return gh+indent(build+'\n'+indent(t.mini,4)+'\n'+t.code,2)
   case 7:return gh.replace('on: push',t.mini)+indent(build+'\n'+indent(topics[5].mini,4)+'\n'+t.code+
    '\n  runs-on: ubuntu-latest\n  steps:\n'+checkout+'    - uses: actions/download-artifact@v8\n      with:\n        name: report\n        path: dist/\n    - run: python ci.py release',2)
-  case 8:return t.code
-  case 9:return gl+t.code+'\nlint:\n  script: python ci.py lint'
-  case 10:case 11:case 12:return gl+t.code
-  case 13:return gl+'stages: [package, deploy]\nbuild:\n  stage: package\n  script: python ci.py build\n'+indent(t.mini+'\n  expire_in: 2 days',2)+'\n'+t.code
-  case 14:return gl+pushRelease+'\nstages: [package, deploy]\nbuild:\n  stage: package\n  script: python ci.py build\n  artifacts:\n    paths: [dist/]\n'+t.code+'\n  stage: deploy\n  needs:\n    - job: build\n      artifacts: true\n  script: python ci.py release'
-  case 15:return gl+'variables:\n  ROOM: "412"\nbuild:\n  script:\n    - python ci.py build\n    - python ci.py release'
  }
 }
 const basics=lines(
  'Проект — папка с программой и настройками. Программа ci.py делает страницу для учёта оборудования. HTML — текст, который браузер показывает как страницу. Номер серверной должен состоять из трёх цифр, от 100 до 999.',
- 'Git хранит историю проекта. Папка с этой историей называется репозиторием. Коммит — сохранённая версия, ветка — имя линии изменений. Основная ветка примера называется main, рабочая — feature. Push означает отправку изменений с компьютера на сервер. GitHub и GitLab — сервисы, где команда хранит проекты и запускает проверки.',
+ 'Git хранит историю проекта. Папка с этой историей называется репозиторием. Коммит — сохранённая версия, ветка — имя линии изменений. Основная ветка примера называется main, рабочая — feature. Push означает отправку изменений с компьютера на сервер. На GitHub команда хранит проект и запускает проверки через GitHub Actions.',
  'CI, непрерывная интеграция, помогает часто объединять изменения и автоматически проверять их. Сборка создаёт готовые файлы. Выпуск устанавливает выбранную версию. Если проверенная версия готова к выпуску по решению человека, это непрерывная поставка. Если система выпускает сама, это непрерывное развёртывание. Оба варианта сокращают до CD.',
  '### Где программа, а где инструкция',
  'Путь — адрес файла. Косая черта отделяет папки. В учебном проекте GitHub файл site.yml лежит в папке workflows внутри .github. Точка в начале входит в имя. Корень — верхняя папка проекта. При запуске программа ci.py будет в корне. В самом курсе исходник хранится в examples/intro/ci.py. Его копирует тренажёр.',
@@ -64,14 +57,9 @@ const intros=[
  'Файлы состоят из байтов — единиц хранения данных. SHA-256 вычисляет по ним контрольную сумму для сравнения. Проверке нужны и файлы, и ожидаемый номер. Команда verify проверяет уже созданную страницу без новой сборки.',
  'Архив объединяет несколько файлов для передачи. В уроке 03 порядок задавался зависимостью. Здесь дополнительно нужно передать результат через хранилище. preview — имя задания, которое откроет копию сборки.',
  'Сервер принимает запросы и возвращает ответы по правилам HTTP. Временная установка нужна для проверки ответа. Для опыта event=manual означает запуск всего сценария по кнопке. Параметр fault=1 моделирует ошибку ответа, fault=0 возвращает обычную работу. Оба задаются в меню «…», не в редакторе YAML.',
- 'Переходим на GitLab. В корне проекта лежат .gitlab-ci.yml и ci.py. Номер 204 по умолчанию нужен для сборки, а тестовые значения уже заданы внутри программы. Для повторения Git и YAML открой [первый урок](01.md).',
- 'Источник события сообщает, какое действие вызвало запуск. Переменные с префиксом CI_ создаёт сам GitLab. В параметрах тренажёра event=request обозначает запрос на слияние, event=manual — новый запуск из интерфейса. Символ = здесь задаёт значение. В условии GitLab проверку равенства записывают двумя такими знаками.',
- 'До этого у заданий не было явной группы. Теперь имена этапов определят порядок запуска.',
- 'Вспомни [матрицу GitHub](04.md) и [образ GitLab](08.md). Теперь версию нужно передать прямо в название образа.',
- 'В [уроке 05](05.md) мы проверяли SHA-256 — контрольную сумму содержимого. Команды проекта по-прежнему читают переменную ROOM.',
- 'Артефакт из [урока 06](06.md) был архивом результата. В GitLab работу с архивом берёт на себя исполнитель.',
- 'Подтверждение — решение человека продолжить работу после сборки. В [уроке 07](07.md) команда release установила файлы и проверила ответ сайта. В GitLab интерфейс запуска процесса отличается от кнопки продолжения уже созданного задания.',
- 'Сначала вспомни порядок запуска (03 и 10), выбор версий (04 и 11), обмен файлами (06 и 13) и ручное решение (07 и 14). В заготовке GitLab when: on_success означает автоматическое продолжение после успешных зависимостей.']
+ ...advanced.map(t=>t.tools.map(([key,v])=>fmt(key)+' — '+v).join(' ')),
+ 'Вспомни зависимости из урока 03, передачу файлов из 06 и допуск к выпуску из 14. Здесь все задания относятся к одному workflow GitHub Actions.'
+]
 const observed=[
  'lint OK. В этом опыте ещё нет проверки поведения.',
  'push в release запускает lint. Для сравнения в задании потребуется другая ветка.',
@@ -80,13 +68,7 @@ const observed=[
  'Серверная 412 и SHA-256 OK.',
  'Сборка отправляет report, затем preview скачивает его и проверяет сумму.',
  'Выбран ручной запуск из release. Подтверждение новой страницы завершается staging OK.',
- 'Образ python:3.13-slim, затем lint OK.',
- 'Отправка в release допускается первым правилом. Выполняется lint.',
- 'Сначала lint, затем build создаёт страницу для 204.',
- 'Две копии lint с тегами 3.13-slim и 3.14-slim.',
- 'Страница для 412 и успешная сверка суммы.',
- 'preview получает dist из build. Пример использует срок 2 days.',
- 'Отправка в release и нажатие кнопки. Установка завершится staging OK.',
+ ...advanced.map(t=>t.reason),
  'Показан успешный выпуск 412 без сбоя. В опыте с терминалом следующий кандидат 507 откатится к 412.'
 ]
 const trial=[
@@ -97,18 +79,12 @@ const trial=[
  'Собери 517 дважды. При одинаковом содержимом контрольная сумма не изменится.',
  'Попробуй другое имя архива сначала у получателя, затем с обеих сторон. Что изменится при совпадении имён?',
  'Сравни запуск из release и из feature. Фильтр проверяет полную ссылку, в том числе префикс.',
- 'Если команда выполняется дважды в одной job, ей понадобится одна рабочая папка. Сравни с двумя разными jobs.',
- 'Замени в мысленном примере release на develop и проверь оба сравнения для события web.',
- 'Добавь мысленно третью проверку в check. Когда начнётся package?',
- 'Сравни две копии с одинаковым тегом и две с вычисленным. По имени job этого различия можно не заметить.',
- 'Передай строку 517. Прогнозируй тот же HTML, что в уроке 05 для этого значения.',
- 'Что будет со сроком, если поставить 2 days вместо 1 day? Сравни настройку хранения и получение файлов.',
- 'Если кнопку сделали необязательной, можно ли считать зелёный статус доказательством выпуска?',
+ ...advanced.map(t=>t.check),
  'Проверь откат с другими номерами в отдельной папке. Ожидание — прежнее содержимое после сбоя, успешный выпуск при повторе без FAULT.']
 const lookup=new Map([
  ['name','Подпись сценария или имя архива внутри with.'],['on','События, создающие запуск.'],['push','Отправка кода.'],['branches','Разрешённые ветки.'],['pull_request','Запрос на слияние GitHub.'],['workflow_dispatch','Возможность запуска по кнопке GitHub.'],
  ['permissions','Права временного ключа.'],['contents','Чтение файлов проекта.'],['jobs','Группа заданий.'],['runs-on','Машина, которая получит задание.'],['steps','Упорядоченные шаги.'],['needs','Задания, которых надо дождаться.'],['strategy','Параметры создания вариантов.'],['matrix','Сочетания значений.'],['py','Версии Python для GitHub.'],['with','Значения для действия выше.'],['python-version','Выбор Python для последующих шагов.'],['env','Общее окружение GitHub.'],['ROOM','Номер серверной, переданный как текст.'],['path','Каталог отправки или распаковки.'],['if','Условие выбора. Сравни значения слева и справа от ==.'],['environment','Название среды для установки.'],
- ['default','Общие параметры GitLab.'],['image','Контейнерный образ исполнителя.'],['script','Команды задания GitLab.'],['workflow','В GitLab здесь решается, создавать ли весь процесс.'],['rules','Первое совпадение определяет решение. Смотри, какому блоку принадлежат правила.'],['stages','Очередность групп заданий.'],['stage','Назначение группы этому заданию.'],['parallel','Варианты задания GitLab.'],['PY','Список значений версии для GitLab.'],['variables','Общее окружение GitLab.'],['paths','Что включить в архив.'],['expire_in','Срок хранения архива.'],['job','Имя задания, результат которого нужен.'],['when','Момент запуска. on_success — автоматически после успеха, manual — по кнопке.'],['allow_failure','Можно ли завершить процесс успешно при отказе этого задания.']
+ ['max-parallel','Верхняя граница одновременных копий задания.'],['retention-days','Срок хранения архива в днях.']
 ])
 function annotate(line){
  const text=line.trim().replace(/^- /,'')
@@ -116,7 +92,6 @@ function annotate(line){
  if(text.startsWith('#'))return 'Комментарий. Пока не добавляет шагов.'
  if(text.includes('python ci.py '))return 'Вызов программы. '+({lint:'Проверяется оформление.',test:'Выполняются тесты.',build:'Создаётся пара файлов.',verify:'Проверяется готовая сборка без установки.',release:'Установка, запрос и возможный откат.'})[text.split('ci.py ')[1].split(' ')[0]]
  if(key==='uses')return 'Готовое действие. '+({checkout:'Получить исходники.','setup-python':'Выбрать Python.','upload-artifact':'Загрузить архив.','download-artifact':'Скачать архив.'})[text.split('/')[1].split('@')[0]]
- if(key==='artifacts')return text.endsWith(':')?'Что сохранить после команды.':'Получать ли файлы указанного производителя.'
  if(['build','test','lint','preview','deploy'].includes(key))return 'Начало задания. Имя не определяет команду.'
  if(!lookup.has(key))throw Error('Missing explanation for '+text)
  return lookup.get(key)
@@ -124,21 +99,22 @@ function annotate(line){
 mkdirSync('../examples/mini',{recursive:true})
 for(const [i,p] of practice.entries()){
  const t=topics[i],n=i+1,id=String(n).padStart(2,'0')
- const names=n===15?['site.yml','.gitlab-ci.yml']:[n<8?'site.yml':'.gitlab-ci.yml']
+ const names=['site.yml']
  const startup=names.map(name=>{
   const original=read('../starters/'+id+'/'+name)
   return lines('#### '+filePlatform(name)+' · '+name,original.split('\n').map((line,i)=>`- ${i+1}. ${fmt(line.trim())} — ${annotate(line)}`).join('\n'))
  }).join('\n\n')
  const file=`../examples/mini/${id}.yml`
- const source=example(n,t)
- publish(file,source+'\n')
+ // Lessons 08–15 use standalone workflow examples as their source.
+ const source=n<=7?example(n,t):read(file)
+ if(n<=7)publish(file,source+'\n')
  const g=preparation[i]
  const entries=rows=>'| Запись | Что означает |\n|---|---|\n'+rows.map(([key,meaning])=>'| '+fmt(key)+' | '+meaning+' |').join('\n')
  const demo=excerpts(g,source).map(({start,end,text})=>lines(
   (end===start?'Строка '+start:'Строки '+start+'–'+end)+' учебного файла',block('yaml',text))).join('\n\n')
  const preparationText=lines(
   '## Перед практикой',g.why,
-  '### '+(n===1||n===8?'Что умеет ci.py':'Инструменты урока'),entries(g.tools),g.details&&lines('### Что делает каждая команда',entries(g.details)),g.note,
+  '### '+(n===1?'Что умеет ci.py':'Инструменты урока'),entries(g.tools),g.details&&lines('### Что делает каждая команда',entries(g.details)),g.note,
   '### Как читать запись',g.grammar,entries(g.parts),
   '### Рабочий пример · '+examplePlatform(n),g.example,demo,
   '**Предскажи результат.** '+g.question,g.options.map((option,k)=>(k+1)+'. '+option).join('\n'),
@@ -167,13 +143,7 @@ for(const [i,p] of practice.entries()){
   'Поле env находится в корне. Поле steps — внутри задания сборки.',
   'Первый фрагмент — элемент steps после сборки. Второй показывает отдельное задание внутри jobs.',
   'Поле on находится в корне, а deploy — внутри jobs. Дальше у deploy будут получение исходников, скачивание архива и запуск release.',
-  'В первом фрагменте предполагается готовое окружение Python. Ниже образ задан явно.',
-  'Поле workflow находится в корне рядом с default и заданиями.',
-  'Здесь показана группа стадий и две job верхнего уровня. Общий образ задан в default.',
-  'Здесь показана одна job верхнего уровня. Настройка образа внутри неё заменяет общий образ.',
-  'В обоих фрагментах variables находится в корне, а все команды относятся к одной job.',
-  'Первый фрагмент находится в build рядом со script. Второй описывает получателя в корне файла.',
-  'В первом фрагменте rules находится внутри задания. Во втором показана та же область, дополненная условием.',
+  ...advanced.map(t=>'Пример GitHub Actions. Строки '+t.range.join('–')+' из отдельного workflow.'),
   'Для этого опыта нужна отдельная папка.'
  ][i]
  const intro15=n===15?'Сначала выполни команды из раздела «Подготовка» выше. Проверяй выпуск в той же временной папке. Для запуска примера курса через ./lab вернись в корень проекта в другом терминале.':''

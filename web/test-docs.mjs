@@ -45,7 +45,7 @@ try {
  $('openDocs').click()
  $('docLessons').click()
  const search=d.querySelector('#docPicker input')
- for(const [term,ids] of [['GitHub',[1,2,3,4,5,6,7,15]],['GitLab',[8,9,10,11,12,13,14,15]]]){
+ for(const [term,ids] of [['GitHub',Array.from({length:15},(_,i)=>i+1)],['max-parallel',[11]],['retention-days',[12]]]){
   search.value=term
   search.oninput()
   assert.deepEqual(Array.from(d.querySelectorAll('#docPicker [data-open-lesson]:not([hidden])'),el=>+el.dataset.openLesson),ids)
@@ -62,7 +62,7 @@ try {
   if(page.visual.type==='syntax'){
    const sample=samples.lessons[page.lesson-1]
    $('docOutput').click()
-   assert.ok($('viewHeading').textContent.includes(page.lesson<=7?'GitHub Actions':'GitLab CI/CD'))
+   assert.ok($('viewHeading').textContent.includes('GitHub Actions'))
    assert.equal(d.querySelector('.view-output pre').textContent,sample.log)
    const select=d.querySelector('#lessonView select')
    assert.equal(select.options.length,1+Object.keys(sample.files).length)

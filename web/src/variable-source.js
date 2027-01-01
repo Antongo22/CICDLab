@@ -7,7 +7,7 @@ const source=(file,line,kind)=>({file,line,kind})
 const row=(host,value,source,detail)=>({host,value,source,detail,missing:value===undefined})
 const program='examples/intro/ci.py'
 const lineOf=(text,pattern)=>text.split('\n').findIndex(line=>pattern.test(line))+1
-const token=/github\.(?:event_name|ref)|matrix\.py|CI_PIPELINE_SOURCE|CI_COMMIT_BRANCH|[A-Za-z_][\w-]*/g
+const token=/github\.(?:event_name|ref)|matrix\.py|[A-Za-z_][\w-]*/g
 let cached
 function parsed(text){
  if(cached?.text===text)return cached
@@ -21,13 +21,13 @@ export function observeRun(output){
  const result=Object.create(null)
  let record,job
  for(const line of output.split('\n')){
-  const file=line.match(/^Файл · (site\.yml|\.gitlab-ci\.yml)$/)
+  const file=line.match(/^Файл · (site\.yml)$/)
   if(file){record=result[file[1]]={variants:new Map()};job=null;continue}
   if(!record)continue
   const label=line.match(/^  ([\w-]+) \[([^\]]+)\] ← /)
   if(label)job=label[1]+' '+label[2]
   else if(line.includes(' ← '))job=null
-  const variant=line.match(/^    (?:python|Образ в модели) · (.+)$/)
+  const variant=line.match(/^    python · (.+)$/)
   if(job&&variant)record.variants.set(job,variant[1])
   const room=line.match(/^dist\/index.html · серверная (\d{3})$/)
   if(room)record.room=room[1]
@@ -54,7 +54,7 @@ export function inspectVariable({lesson,files,references,params={},observations}
   })
   return info(rows,'Предпросмотр для рабочих файлов, без выполнения программы.')
  }
- if(!['ROOM','FAULT','PY','py','matrix.py','github.ref','github.event_name','CI_PIPELINE_SOURCE','CI_COMMIT_BRANCH','image','python-version','build','verify','lint','test','release','deploy','preview','manual'].includes(name))return
+ if(!['ROOM','FAULT','py','matrix.py','github.ref','github.event_name','python-version','build','verify','lint','test','release','deploy','preview'].includes(name))return
  if(name==='py'&&text[from-1]==='.')return
  if(/python ci\.py /.test(current)&&['build','verify','lint','test','release'].includes(name)){
   const line=lineOf(py,new RegExp('^def '+name+'\\('))
@@ -62,36 +62,30 @@ export function inspectVariable({lesson,files,references,params={},observations}
  }
  return inspectConfig(file,text,name,from,mini)
  function inspectConfig(key,yaml,field,offset,demo){
-  const gh=key.endsWith('site.yml')||(demo&&+lesson<=7)
   const p=demo?{}:params
-  const event=p.event??(gh&&['07','15'].includes(lesson)?'manual':'push')
-  const branch=p.branch??(demo?'release':'main')
+  const manual=demo?['07','13','14']:['07','13','14','15']
+  const event=p.event??(manual.includes(lesson)?'manual':lesson==='08'?'request':'push')
+  const branch=p.branch??(demo?(lesson==='09'?'demo/v1':'release'):'main')
   const reason=demo?'Событие учебного примера':'Параметры запуска · event='+event+' · branch='+branch
   const eventValues={
    'github.event_name':{push:'push',request:'pull_request',manual:'workflow_dispatch'}[event],
    'github.ref':event==='request'?'refs/pull/1/merge':'refs/heads/'+branch,
-   CI_PIPELINE_SOURCE:{push:'push',request:'merge_request_event',manual:'web'}[event],
-   CI_COMMIT_BRANCH:event==='request'?undefined:branch,
    FAULT:p.fault??'0'
   }
   if(Object.hasOwn(eventValues,field)){
-   return info([row(gh?'GitHub':'GitLab',eventValues[field],{kind:reason})],
-    field==='CI_COMMIT_BRANCH'&&event==='request'?'В запросе на слияние эта переменная отсутствует.':'Модель запуска. У проверки свои входные данные.')
-  }
-  if(!gh&&field==='manual'){
-   const approve=p.approve??(demo||['14','15'].includes(lesson)?'1':'0')
-   return info([row('Если правило сработает',approve==='1'?'Подтверждено':'Ожидание',{kind:'Параметр approve='+approve})])
+   return info([row('GitHub Actions',eventValues[field],{kind:reason})],
+    'Модель запуска. У проверки свои входные данные.')
   }
   let parsedFile
   try{parsedFile=parsed(yaml)}catch{return}
   const {doc,line}=parsedFile
   if(doc.errors.length||!isMap(doc.contents))return info([row('Ошибка YAML',undefined,{kind:'Закончи запись и проверь отступы.'})])
-  const jobs=gh?get(doc,'jobs'):doc.contents
+  const jobs=get(doc,'jobs')
   const job=isMap(jobs)&&jobs.items.find(pair=>pair.value?.range&&offset>=pair.key.range[0]&&offset<pair.value.range[1])
   const label=job?.key?.value||'Все задания'
   const node=job?.value
   if(field==='ROOM'){
-   const area=gh?'env':'variables'
+   const area='env'
    const room=get(doc,area,'ROOM')
    const fallback=source(program,lineOf(py,/os.getenv\("ROOM"/),'Если ROOM отсутствует, ci.py берёт 204')
    const value=room?room.value:'204'
@@ -105,26 +99,23 @@ export function inspectVariable({lesson,files,references,params={},observations}
    if(!target)return
    return info([row('Задание',field,source(key,line(target.key),'Определение в этом файле'))])
   }
-  if(!['py','PY','matrix.py','image','python-version'].includes(field))return
-  const axis=gh?'py':'PY'
-  const matrix=get(node,'parallel','matrix')
-  const paths=gh?[get(node,'strategy','matrix','py')]:isSeq(matrix)?matrix.items.map(r=>get(r,'PY')):[]
+  if(!['py','matrix.py','python-version'].includes(field))return
+  const axis='py'
+  const paths=[get(node,'strategy','matrix','py')]
   const variants=paths.flatMap(seq=>values(seq).map(value=>({value,seq})))
-  const image=get(node,'image')??get(doc,'default','image')
-  let selected
-  if(gh&&isSeq(get(node,'steps')))selected=get(node,'steps').items.map(s=>get(s,'with','python-version')).find(Boolean)
-  const setting=gh?selected:image
-  const settingSource=source(key,line(setting),gh?'Параметр действия setup-python':get(node,'image')?'Собственный образ задания':'Общий образ из default')
+  const steps=get(node,'steps')
+  const setting=isSeq(steps)&&steps.items.map(s=>get(s,'with','python-version')).find(Boolean)
+  const settingSource=source(key,line(setting),'Параметр действия setup-python')
   if(!variants.length){
-   if(['image','python-version'].includes(field)&&setting)return info([row(label,setting.value,settingSource)])
+   if(field==='python-version'&&setting)return info([row(label,setting.value,settingSource)])
    return info([row(label,undefined,{kind:'В этом задании нет значений оси '+axis})])
   }
   const rows=variants.map(({value,seq})=>{
    const configured=String(setting?.value??'')
-   const result=gh?configured.replace(/^\$\{\{\s*matrix\.py\s*\}\}$/,()=>value):configured.replaceAll('${PY}',()=>value)
+   const result=configured.replace(/^\$\{\{\s*matrix\.py\s*\}\}$/,()=>value)
    const title=label+' · '+axis+' = '+value
    const item=row(title,result||value,source(key,line(seq),'Значение из матрицы '+axis),
-    setting?(gh?'Выбранная версия Python':'Образ после подстановки'):'Значение оси ещё не передано действию')
+    setting?'Выбранная версия Python':'Значение оси ещё не передано действию')
    item.observed=observations?.[key]?.variants.get(label+' '+value)===result
    return item
   })
